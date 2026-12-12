@@ -1,0 +1,65 @@
+# Local and single-server setup: web + API + SQL Server + Redis + LiveKit.
+#   cd deploy && cp .env.example .env && docker compose up --build
+# Then open http://localhost:8080 and sign in with sara@demo.local (demo data).
+name: remote-office
+
+services:
+  web:
+    build: { context: .., dockerfile: deploy/web.Dockerfile }
+    ports: ["8080:80"]
+    depends_on: [api]
+
+  api:
+    build: { context: .., dockerfile: deploy/api.Dockerfile }
+    environment:
+      Database__Provider: SqlServer
+      ConnectionStrings__Default: "Server=sqlserver;Database=RemoteOffice;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True"
+      ConnectionStrings__Redis: "redis:6379"
+      Auth__DevLoginEnabled: ${DEV_LOGIN:-false}
+      Auth__DevSigningKey: ${AUTH_DEV_SIGNING_KEY}
+      LiveKit__Url: ${LIVEKIT_PUBLIC_URL:-ws://localhost:7880}
+      LiveKit__ApiKey: ${LIVEKIT_API_KEY}
+      LiveKit__ApiSecret: ${LIVEKIT_API_SECRET}
+      Seed__Demo: ${SEED_DEMO:-false}
+      Cors__Origins__0: http://localhost:8080
+    volumes: ["uploads:/app/uploads"]
+    depends_on:
+      sqlserver: { condition: service_healthy }
+      redis: { condition: service_started }
+    restart: unless-stopped
+
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${SA_PASSWORD}
+    volumes: ["sqldata:/var/opt/mssql"]
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      retries: 12
+
+  redis:
+    image: redis:7-alpine
+
+  livekit:
+    image: livekit/livekit-server:latest
+    command: --config /etc/livekit.yaml
+    environment:
+      LIVEKIT_KEYS: "${LIVEKIT_API_KEY}: ${LIVEKIT_API_SECRET}"
+    volumes: ["./livekit.yaml:/etc/livekit.yaml:ro"]
+    ports:
+      - "7880:7880"
+      - "7881:7881"
+      - "50000-50100:50000-50100/udp"
+
+  # Optional TURN relay for members behind strict firewalls: docker compose --profile turn up
+  coturn:
+    image: coturn/coturn:latest
+    profiles: ["turn"]
+    network_mode: host
+    command: ["-n", "--log-file=stdout", "--listening-port=3478", "--fingerprint", "--lt-cred-mech", "--user=office:${LIVEKIT_API_SECRET}", "--realm=remote-office"]
+
+volumes:
+  sqldata:
+  uploads:

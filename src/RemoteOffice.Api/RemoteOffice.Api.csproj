@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.34" />
+    <PackageReference Include="Microsoft.AspNetCore.SignalR.StackExchangeRedis" Version="8.0.34" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RemoteOffice.Realtime\RemoteOffice.Realtime.csproj" />
+    <ProjectReference Include="..\RemoteOffice.Infrastructure\RemoteOffice.Infrastructure.csproj" />
+    <ProjectReference Include="..\RemoteOffice.Connectors\RemoteOffice.Connectors.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="RemoteOffice.UnitTests" />
+  </ItemGroup>
+</Project>

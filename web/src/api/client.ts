@@ -1,0 +1,73 @@
+import type { CatalogItem, ChannelType, DecorPlacement, Member, Message, Office, Room, Theme, WorkTask } from './types'
+
+const TOKEN_KEY = 'remote-office.token'
+
+export function getToken(): string | null {
+  try {
+    return localStorage.getItem(TOKEN_KEY)
+  } catch {
+    return null
+  }
+}
+
+export function setToken(token: string | null) {
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token)
+    else localStorage.removeItem(TOKEN_KEY)
+  } catch {
+    /* storage can be unavailable (private mode); the session then lasts until reload */
+  }
+}
+
+export class ApiError extends Error {
+  readonly status: number
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
+  }
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers)
+  const token = getToken()
+  if (token) headers.set('Authorization', `Bearer ${token}`)
+  if (init.body && !(init.body instanceof FormData)) headers.set('Content-Type', 'application/json')
+
+  const res = await fetch(path, { ...init, headers })
+  if (!res.ok) {
+    let message = res.statusText
+    try {
+      const body = await res.json()
+      message =
+        (body?.errors && Object.values(body.errors).flat().join(' ')) || body?.detail || body?.title || (typeof body === 'string' ? body : message)
+    } catch {
+      /* keep the status text */
+    }
+    throw new ApiError(res.status, message)
+  }
+  if (res.status === 204) return undefined as T
+  return res.json() as Promise<T>
+}
+
+export const api = {
+  devLogin: (email: string) =>
+    request<{ token: string; user: Member }>('/api/auth/dev-login', { method: 'POST', body: JSON.stringify({ email }) }),
+  me: () => request<Member>('/api/me'),
+  office: () => request<Office>('/api/office'),
+  work: (userId: string) => request<WorkTask[]>(`/api/users/${userId}/work`),
+  chat: (channel: ChannelType, target?: string, before?: string) => {
+    const q = new URLSearchParams({ channel })
+    if (target) q.set('target', target)
+    if (before) q.set('before', before)
+    return request<Message[]>(`/api/chat?${q}`)
+  },
+  catalog: () => request<CatalogItem[]>('/api/decor/catalog'),
+  room: (roomId: string) => request<Room>(`/api/rooms/${roomId}/decor`),
+  saveDecor: (roomId: string, theme: Theme, items: DecorPlacement[]) =>
+    request<Room>(`/api/rooms/${roomId}/decor`, { method: 'PUT', body: JSON.stringify({ theme, items }) }),
+  uploadImage: (file: File) => {
+    const form = new FormData()
+    form.append('file', file)
+    return request<{ id: string; url: string }>('/api/assets', { method: 'POST', body: form })
+  },
+}

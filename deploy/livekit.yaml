@@ -1,0 +1,10 @@
+# LiveKit media server. API keys come from the LIVEKIT_KEYS environment variable ("key: secret").
+port: 7880
+rtc:
+  tcp_port: 7881
+  port_range_start: 50000
+  port_range_end: 50100
+  # On a public server set use_external_ip: true so browsers get the public address.
+  use_external_ip: false
+logging:
+  level: info

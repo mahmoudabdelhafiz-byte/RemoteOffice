@@ -1,0 +1,67 @@
+using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Options;
+using RemoteOffice.Api;
+using RemoteOffice.Api.Auth;
+using RemoteOffice.Api.Endpoints;
+using RemoteOffice.Connectors;
+using RemoteOffice.Connectors.Webhooks;
+using RemoteOffice.Infrastructure;
+using RemoteOffice.Infrastructure.Persistence;
+using RemoteOffice.Infrastructure.Storage;
+using RemoteOffice.Realtime;
+using RemoteOffice.Realtime.Hubs;
+
+var builder = WebApplication.CreateBuilder(args);
+var config = builder.Configuration;
+
+builder.Services.AddInfrastructure(config);
+builder.Services.AddConnectors(config);
+builder.Services.AddRealtime(config);
+builder.Services.AddScoped<IWebhookSubscriptionSource, WebhookSubscriptionSource>();
+builder.Services.AddOfficeAuth(config);
+builder.Services.AddProblemDetails();
+builder.Services.ConfigureHttpJsonOptions(o =>
+    o.SerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
+
+var signalR = builder.Services.AddSignalR(o => o.MaximumReceiveMessageSize = 64 * 1024)
+    .AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
+// With more than one server instance, Redis keeps SignalR groups in sync across them.
+if (config.GetConnectionString("Redis") is { Length: > 0 } redis)
+    signalR.AddStackExchangeRedis(redis, o => o.Configuration.ChannelPrefix = StackExchange.Redis.RedisChannel.Literal("remoteoffice"));
+
+var origins = config.GetSection("Cors:Origins").Get<string[]>() ?? ["http://localhost:5173"];
+builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
+
+var app = builder.Build();
+
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await DbInitializer.InitializeAsync(db, config.GetValue<bool>("Seed:Demo"), app.Logger);
+}
+
+app.UseExceptionHandler();
+app.UseCors();
+
+var assets = app.Services.GetRequiredService<IOptions<AssetStorageOptions>>().Value;
+Directory.CreateDirectory(Path.GetFullPath(assets.RootPath));
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(Path.GetFullPath(assets.RootPath)),
+    RequestPath = assets.PublicBaseUrl,
+});
+
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
+app.MapOfficeEndpoints();
+app.MapDecorEndpoints();
+app.MapAdminEndpoints();
+app.MapPublicApiEndpoints();
+app.MapIncomingWebhookEndpoints();
+app.MapHub<OfficeHub>("/hubs/office");
+
+app.Run();
+
+public partial class Program;

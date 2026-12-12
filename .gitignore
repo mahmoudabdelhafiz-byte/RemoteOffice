@@ -1,0 +1,23 @@
+# .NET
+bin/
+obj/
+*.user
+*.db
+*.db-shm
+*.db-wal
+src/RemoteOffice.Api/uploads/
+TestResults/
+
+# Node
+node_modules/
+web/dist/
+
+# Env & secrets
+.env
+*.pfx
+
+# Editors
+.vs/
+.vscode/
+.idea/
+.DS_Store

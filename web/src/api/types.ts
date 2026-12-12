@@ -1,0 +1,142 @@
+export type PresenceStatus = 'Offline' | 'Available' | 'Focus' | 'InMeeting' | 'Away'
+export type RoomType = 'Private' | 'Meeting' | 'Lounge'
+export type KnockStatus = 'Pending' | 'Accepted' | 'Declined' | 'Snoozed' | 'Expired' | 'Cancelled'
+export type KnockAnswer = 'Accept' | 'Decline' | 'InFiveMinutes'
+export type ChannelType = 'Lounge' | 'Room' | 'Direct'
+export type SlotType = 'Wall' | 'Floor' | 'Desk' | 'Window'
+export type DecorCategory = 'Plants' | 'Library' | 'WallArt' | 'Furniture' | 'WindowView' | 'Personal'
+
+export interface Member {
+  id: string
+  displayName: string
+  email: string
+  title: string | null
+  avatarUrl: string | null
+  timeZone: string
+  isAdmin: boolean
+  workStart: string
+  workEnd: string
+}
+
+export interface DecorPlacement {
+  itemKey: string
+  slotType: SlotType
+  slotIndex: number
+  rotation: number
+  variant: string | null
+  assetId: string | null
+  imageUrl: string | null
+  linkUrl: string | null
+  label: string | null
+}
+
+export interface Theme {
+  wallColor: string
+  wallpaper: string | null
+  floorType: string
+}
+
+export interface Room {
+  id: string
+  type: RoomType
+  name: string
+  ownerUserId: string | null
+  capacity: number
+  x: number
+  y: number
+  width: number
+  height: number
+  doorClosed: boolean
+  decorVersion: number
+  theme: Theme
+  decor: DecorPlacement[]
+}
+
+export interface Office {
+  id: string
+  name: string
+  columns: number
+  allowImageUploads: boolean
+  rooms: Room[]
+  members: Member[]
+}
+
+export interface Presence {
+  userId: string
+  status: PresenceStatus
+  until: string | null
+}
+
+export interface WorkTask {
+  id: string
+  title: string
+  status: string | null
+  projectId: string | null
+  projectName: string | null
+  url: string | null
+  dueAt: string | null
+}
+
+export interface Knock {
+  id: string
+  fromUserId: string
+  fromName: string
+  toUserId: string
+  toName: string
+  reason: string | null
+  status: KnockStatus
+  queued: boolean
+  createdAt: string
+  ringsUntil: string | null
+  snoozedUntil: string | null
+  context: WorkTask[] | null
+  note: string | null
+}
+
+export interface CallJoin {
+  callId: string
+  liveKitRoom: string
+  serverUrl: string
+  token: string
+  title: string
+  roomId: string | null
+}
+
+export interface Message {
+  id: string
+  channelType: ChannelType
+  channelId: string
+  senderId: string
+  body: string
+  createdAt: string
+}
+
+export interface Occupancy {
+  roomId: string
+  userIds: string[]
+}
+
+export interface DoorBadge {
+  userId: string
+  text: string
+  url: string | null
+}
+
+export interface CatalogItem {
+  key: string
+  category: DecorCategory
+  name: string
+  slotType: SlotType
+  variants: string[]
+  acceptsImage: boolean
+  acceptsLink: boolean
+  acceptsLabel: boolean
+}
+
+export const SLOT_COUNTS: Record<SlotType, number> = { Wall: 4, Floor: 6, Desk: 2, Window: 1 }
+
+/** Direct-message channel id, built the same way as the server (sorted, no dashes). */
+export function directChannelId(a: string, b: string): string {
+  const [x, y] = [a, b].sort()
+  return `${x.replace(/-/g, '')}-${y.replace(/-/g, '')}`
+}

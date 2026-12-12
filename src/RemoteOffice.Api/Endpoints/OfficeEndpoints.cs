@@ -1,0 +1,129 @@
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using RemoteOffice.Api.Auth;
+using RemoteOffice.Connectors.Abstractions;
+using RemoteOffice.Domain.Entities;
+using RemoteOffice.Infrastructure.Persistence;
+using RemoteOffice.Realtime;
+using RemoteOffice.Realtime.Services;
+
+namespace RemoteOffice.Api.Endpoints;
+
+public record MemberDto(Guid Id, string DisplayName, string Email, string? Title, string? AvatarUrl, string TimeZone, bool IsAdmin,
+    string WorkStart, string WorkEnd);
+
+public record DecorPlacementDto(string ItemKey, SlotType SlotType, int SlotIndex, int Rotation, string? Variant, Guid? AssetId,
+    string? ImageUrl, string? LinkUrl, string? Label);
+
+public record ThemeDto(string WallColor, string? Wallpaper, string FloorType);
+
+public record RoomDto(Guid Id, RoomType Type, string Name, Guid? OwnerUserId, int Capacity, int X, int Y, int Width, int Height,
+    bool DoorClosed, int DecorVersion, ThemeDto Theme, IReadOnlyList<DecorPlacementDto> Decor);
+
+public record OfficeDto(Guid Id, string Name, int Columns, bool AllowImageUploads, IReadOnlyList<RoomDto> Rooms, IReadOnlyList<MemberDto> Members);
+
+public record LoginRequest(string Email);
+
+public record LoginResponse(string Token, MemberDto User);
+
+public static class OfficeEndpoints
+{
+    public static void MapOfficeEndpoints(this IEndpointRouteBuilder app)
+    {
+        app.MapPost("/api/auth/dev-login", DevLogin).AllowAnonymous();
+
+        var api = app.MapGroup("/api").RequireAuthorization();
+        api.MapGet("/me", Me);
+        api.MapGet("/office", GetOffice);
+        api.MapGet("/users/{id:guid}/work", GetWork);
+        api.MapGet("/chat", GetChat);
+    }
+
+    private static async Task<Results<Ok<LoginResponse>, NotFound, ForbidHttpResult>> DevLogin(
+        LoginRequest request, AppDbContext db, DevTokenIssuer issuer, IOptions<AuthOptions> options)
+    {
+        if (!options.Value.DevLoginEnabled) return TypedResults.Forbid();
+        var email = request.Email?.Trim().ToLowerInvariant() ?? "";
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Email == email && u.IsActive);
+        if (user is null) return TypedResults.NotFound();
+        return TypedResults.Ok(new LoginResponse(issuer.Issue(user), ToMember(user)));
+    }
+
+    private static async Task<Results<Ok<MemberDto>, NotFound>> Me(HttpContext http, AppDbContext db)
+    {
+        var id = http.User.GetUserId();
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == id);
+        return user is null ? TypedResults.NotFound() : TypedResults.Ok(ToMember(user));
+    }
+
+    private static async Task<Results<Ok<OfficeDto>, NotFound>> GetOffice(HttpContext http, AppDbContext db)
+    {
+        var tenantId = http.User.GetTenantId();
+        var tenant = await db.Tenants.FirstAsync(t => t.Id == tenantId);
+        var office = await db.Offices.Include(o => o.Rooms).FirstOrDefaultAsync(o => o.TenantId == tenantId);
+        if (office is null) return TypedResults.NotFound();
+
+        var members = await db.Users.Where(u => u.TenantId == tenantId && u.IsActive).OrderBy(u => u.DisplayName).ToListAsync();
+        var roomIds = office.Rooms.Select(r => r.Id).ToList();
+        var decor = await DecorEndpoints.LoadDecorAsync(db, roomIds);
+        var themes = await db.RoomThemes.Where(t => roomIds.Contains(t.RoomId)).ToDictionaryAsync(t => t.RoomId);
+
+        var rooms = office.Rooms
+            .OrderBy(r => r.Y).ThenBy(r => r.X)
+            .Select(r => ToRoom(r, themes.GetValueOrDefault(r.Id), decor.GetValueOrDefault(r.Id) ?? []))
+            .ToList();
+
+        return TypedResults.Ok(new OfficeDto(office.Id, office.Name, office.Columns, tenant.AllowImageUploads, rooms,
+            members.Select(ToMember).ToList()));
+    }
+
+    private static async Task<Results<Ok<IReadOnlyList<WorkTask>>, NotFound>> GetWork(Guid id, HttpContext http, AppDbContext db,
+        IWorkConnector connector, CancellationToken ct)
+    {
+        var tenantId = http.User.GetTenantId();
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == id && u.TenantId == tenantId, ct);
+        if (user is null) return TypedResults.NotFound();
+        if (string.IsNullOrEmpty(user.ExternalId)) return TypedResults.Ok<IReadOnlyList<WorkTask>>([]);
+        return TypedResults.Ok(await connector.GetCurrentTasksAsync(user.ExternalId, ct));
+    }
+
+    /// <summary>Message history, newest first. target = room id (Room), other person's id (Direct), ignored (Lounge).</summary>
+    private static async Task<Results<Ok<List<MessageDto>>, BadRequest<string>>> GetChat(ChannelType channel, Guid? target,
+        DateTimeOffset? before, int? take, HttpContext http, AppDbContext db)
+    {
+        var tenantId = http.User.GetTenantId();
+        var me = http.User.GetUserId();
+
+        string channelId;
+        switch (channel)
+        {
+            case ChannelType.Lounge:
+                var officeId = await db.Offices.Where(o => o.TenantId == tenantId).Select(o => o.Id).FirstAsync();
+                channelId = officeId.ToString();
+                break;
+            case ChannelType.Room when target is { } roomId:
+                channelId = roomId.ToString();
+                break;
+            case ChannelType.Direct when target is { } other:
+                channelId = ChatMessage.DirectChannelId(me, other);
+                break;
+            default:
+                return TypedResults.BadRequest("target is required for room and direct chat.");
+        }
+
+        var limit = Math.Clamp(take ?? 50, 1, 200);
+        var query = db.ChatMessages.Where(m => m.TenantId == tenantId && m.ChannelType == channel && m.ChannelId == channelId);
+        if (before is { } b) query = query.Where(m => m.CreatedAt < b);
+        var messages = await query.OrderByDescending(m => m.CreatedAt).Take(limit).ToListAsync();
+        return TypedResults.Ok(messages.Select(ChatService.ToDto).ToList());
+    }
+
+    public static MemberDto ToMember(User u) => new(u.Id, u.DisplayName, u.Email, u.Title, u.AvatarUrl, u.TimeZone, u.IsAdmin,
+        u.WorkStart.ToString("HH:mm"), u.WorkEnd.ToString("HH:mm"));
+
+    public static RoomDto ToRoom(Room r, RoomTheme? theme, IReadOnlyList<DecorPlacementDto> decor) => new(
+        r.Id, r.Type, r.Name, r.OwnerUserId, r.Capacity, r.X, r.Y, r.Width, r.Height, r.DoorClosed, r.DecorVersion,
+        theme is null ? new ThemeDto("#f4efe6", null, "wood") : new ThemeDto(theme.WallColor, theme.Wallpaper, theme.FloorType),
+        decor);
+}

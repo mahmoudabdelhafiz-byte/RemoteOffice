@@ -1,0 +1,105 @@
+# Remote Office
+
+A virtual office for remote teams. Everyone has their own room on a shared floor plan. To talk, you knock on someone's door and they choose whether to let you in. Meeting rooms are for group calls, the lounge is for open chat, and each person can decorate their own office.
+
+![The office floor plan](docs/screenshots/floor.png)
+
+## What it does
+
+- **Doors show status.** An open door means come in, a half-open door means away, and a closed door means focus, in a call, or offline.
+- **Knock to talk.** Add a short reason ("Quick question about the gate API, 2 min"). The other person answers *Come in*, *In 5 min* or *Not now*. Knocks on someone in Focus, in a call or outside work hours wait and ring once they're free.
+- **Meeting rooms and lounge.** Walk in to join the room's call. Meeting rooms can be closed so people must knock.
+- **Chat.** One lounge channel for everyone, a chat for each room's call, and direct messages.
+- **Decorate your office.** Choose from 35 items: plants, bookshelves whose books open links, frames that show your own photos, furniture, window views that change between day and night with your local time, a name plate, and wall and floor styles.
+- **Unifyri connection.** Share one login with Unifyri, see a person's current tasks when you knock, log calls to projects, show "new task" badges on doors, and keep members in sync. It runs as a separate product connected through APIs and signed webhooks.
+
+| Knock | Decorate |
+| --- | --- |
+| ![Incoming knock](docs/screenshots/knock.png) | ![Decorate your office](docs/screenshots/decorate.png) |
+
+## Stack
+
+| Part | Technology |
+| --- | --- |
+| API and live connection | ASP.NET Core 8, SignalR (Redis backplane when scaled out) |
+| Database | SQL Server (production) or SQLite (local development), EF Core 8 |
+| Calls | LiveKit (self-hosted, open source) with optional coturn relay |
+| Web | React 19, TypeScript, Vite, LiveKit Components |
+| Sign-in | Shared OpenID Connect provider (e.g. Keycloak); email-only sign-in for development |
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the parts fit together and [docs/OPEN_SOURCE.md](docs/OPEN_SOURCE.md) for open-source projects that can speed this up.
+
+## Run it locally
+
+You need the .NET 8 SDK and Node 22.
+
+```bash
+# 1. API (SQLite + demo office; email-only sign-in is on in Development)
+cd src/RemoteOffice.Api
+dotnet run            # http://localhost:5080
+
+# 2. Web app (in another terminal)
+cd web
+npm install
+npm run dev           # http://localhost:5173
+```
+
+Sign in with a demo email such as `sara@demo.local` or `omar@demo.local`. Open a second browser profile as another person to try knocking.
+
+Calls need a LiveKit server. With Docker installed, the quickest way is to run only the LiveKit service from the compose file:
+
+```bash
+cd deploy
+cp .env.example .env   # set LIVEKIT_API_SECRET=dev-only-livekit-secret-change-me-0123456789 to match appsettings.Development.json
+docker compose up livekit
+```
+
+Everything else (presence, knocks, chat, decorating) works without it. If the call server can't be reached, the call panel says so.
+
+### Everything in Docker
+
+```bash
+cd deploy
+cp .env.example .env      # change the passwords and secrets
+docker compose up --build # http://localhost:8080
+```
+
+This starts the web app, API, SQL Server, Redis and LiveKit. Add `--profile turn` to also run a TURN relay.
+
+## Tests
+
+```bash
+dotnet test               # knock rules, presence, work hours, decor rules, webhook signatures, LiveKit tokens
+cd web && npm run build   # type-checks the web app
+```
+
+CI runs both on every push (`.github/workflows/ci.yml`).
+
+## Public API for connected products
+
+Server-to-server calls use an API key in the `X-Api-Key` header. An admin creates keys with `POST /api/admin/api-clients`.
+
+| Endpoint | Use |
+| --- | --- |
+| `GET /api/v1/presence?userIds=…&externalIds=…` | Show who is available beside task assignees |
+| `GET /api/v1/rooms` | Rooms and who is inside |
+| `POST /api/v1/knocks` | Knock from inside another product |
+| `GET /api/v1/calls?projectId=…` | Call history for a project |
+| `POST /api/v1/calls/{id}/project` | Link a call to a project |
+
+Events sent out (signed with `X-RemoteOffice-Signature`): `call.ended`, `knock.accepted`. Events received at `POST /api/webhooks/unifyri?tenant={id}`: `task.assigned`, `user.created`, `user.updated`, `user.deactivated`.
+
+## Project layout
+
+```
+src/
+  RemoteOffice.Domain/          entities and rules (knocks, work hours, decor)
+  RemoteOffice.Realtime/        SignalR hub, presence, knocks, calls, chat, LiveKit tokens
+  RemoteOffice.Infrastructure/  EF Core, demo data, decor catalog, image storage
+  RemoteOffice.Connectors/      work-tool connectors (Unifyri), webhooks in and out
+  RemoteOffice.Api/             host: REST endpoints, auth, public API
+tests/RemoteOffice.UnitTests/
+web/                            React app (floor, knock, call, chat, decor)
+deploy/                         Dockerfiles, docker-compose, LiveKit and nginx config
+docs/                           architecture, open-source references, roadmap
+```

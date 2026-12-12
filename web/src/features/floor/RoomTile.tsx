@@ -1,0 +1,99 @@
+import type { Room } from '../../api/types'
+import { useOffice } from '../../realtime/OfficeContext'
+import { RoomScene } from '../decor/RoomScene'
+import { Avatar } from '../presence/Avatar'
+import { isNight, localTime, statusText } from '../presence/status'
+import { Door } from './Door'
+
+interface Props {
+  room: Room
+  onKnock: (userId: string) => void
+  onDecorate: (room: Room) => void
+}
+
+export function RoomTile({ room, onKnock, onDecorate }: Props) {
+  const office = useOffice()
+  const gridStyle = { gridColumn: `${room.x + 1} / span ${room.width}`, gridRow: `${room.y + 1} / span ${room.height}` }
+
+  if (room.type !== 'Private') return <SharedRoom room={room} style={gridStyle} />
+
+  const owner = room.ownerUserId ? office.member(room.ownerUserId) : undefined
+  const status = owner ? office.statusOf(owner.id) : 'Offline'
+  const mine = owner?.id === office.me.id
+  const knocking = office.outgoing?.toUserId === owner?.id
+  const badge = owner ? office.badges[owner.id] : undefined
+
+  return (
+    <article className={`room room-private status-${status}${mine ? ' is-mine' : ''}`} style={gridStyle}>
+      <header className="room-head">
+        <h3>{room.name}</h3>
+        {owner && <span className="room-time">{localTime(owner)}</span>}
+      </header>
+
+      <RoomScene theme={room.theme} decor={room.decor} night={isNight(owner)} title={`${room.name}, decorated`} />
+
+      <footer className="room-foot">
+        <div className="occupant">
+          <Avatar member={owner} status={status} size={30} />
+          <div>
+            <strong>{owner?.displayName ?? 'Empty office'}</strong>
+            <span className="status-text">{statusText(owner ? office.presence[owner.id] : undefined)}</span>
+          </div>
+        </div>
+        {mine ? (
+          <button className="btn btn-quiet" onClick={() => onDecorate(room)}>Decorate</button>
+        ) : owner ? (
+          <button className="btn btn-knock" onClick={() => onKnock(owner.id)} disabled={knocking || status === 'Offline'}>
+            {knocking ? 'Knocking…' : status === 'Offline' ? 'Offline' : 'Knock'}
+          </button>
+        ) : null}
+      </footer>
+
+      {badge && (
+        <a className="door-badge" href={badge.url ?? undefined} target="_blank" rel="noopener noreferrer">{badge.text}</a>
+      )}
+      <Door status={status} knocking={knocking} />
+    </article>
+  )
+}
+
+function SharedRoom({ room, style }: { room: Room; style: React.CSSProperties }) {
+  const office = useOffice()
+  const inside = office.occupancy[room.id] ?? []
+  const amInside = inside.includes(office.me.id)
+  const seats = Math.min(room.capacity, room.type === 'Lounge' ? 10 : 8)
+
+  return (
+    <article className={`room room-${room.type.toLowerCase()}${inside.length ? ' is-busy' : ''}`} style={style}>
+      <header className="room-head">
+        <h3>{room.name}</h3>
+        <span className="room-time">{inside.length ? `${inside.length} inside` : 'Empty'}</span>
+      </header>
+
+      <div className="table-area">
+        <div className={`table table-${room.type.toLowerCase()}`}>
+          {Array.from({ length: seats }, (_, i) => {
+            const userId = inside[i]
+            return (
+              <span key={i} className={`seat${userId ? ' is-taken' : ''}`}>
+                {userId && <Avatar member={office.member(userId)} size={26} />}
+              </span>
+            )
+          })}
+        </div>
+      </div>
+
+      <footer className="room-foot">
+        <span className="status-text">
+          {room.doorClosed ? 'Door closed: knock to join' : room.type === 'Lounge' ? 'Drop in any time' : `Up to ${room.capacity} people`}
+        </span>
+        {amInside ? (
+          <button className="btn btn-quiet" onClick={() => office.leaveCall()}>Leave</button>
+        ) : (
+          <button className="btn btn-enter" onClick={() => office.enterRoom(room.id)}>Walk in</button>
+        )}
+      </footer>
+      <Door status={room.doorClosed ? 'Focus' : 'Available'} />
+    </article>
+  )
+}

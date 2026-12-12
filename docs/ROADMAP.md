@@ -1,0 +1,49 @@
+# Roadmap
+
+Status against the plan. Done means built and covered by tests or the browser test.
+
+## Phase 0: Foundation
+- [x] Solution structure (Domain, Realtime, Infrastructure, Connectors, Api, tests) and React app
+- [x] docker-compose with SQL Server, Redis, LiveKit, optional coturn
+- [x] Sign-in: shared OIDC (config) and development email sign-in
+- [x] CI: build, tests, Docker images
+- [ ] Staging deployment on the VPS
+- [ ] EF Core migrations instead of `EnsureCreated`
+
+## Phase 1: Office and presence
+- [x] Floor plan from room grid positions; doors show status
+- [x] Presence from connections, idle → Away, Focus with end time, work hours and time zones
+- [ ] Admin layout editor (add and move rooms in the browser; today rooms come from data)
+
+## Phase 2: Knock and 1:1 calls
+- [x] Knock with reason; Come in / In 5 min / Not now; 60-second ring; queue during Focus, calls and outside work hours
+- [x] LiveKit tokens and call records; call panel
+- [x] Offline knock leaves a direct message
+
+## Phase 3: Meeting rooms and chat
+- [x] Walk into meeting rooms and lounge; live occupancy; closed-door meeting rooms; capacity
+- [x] Lounge chat, room chat, direct messages, unread counts
+- [ ] Browser notifications when the tab is in the background
+- [ ] Knock to join a closed meeting room (today: message the people inside)
+
+## Phase 4: Office decoration
+- [x] 35-item catalog, wall/floor/desk/window spots, colour options, wall colour, wallpaper, floor type
+- [x] Image upload for frames (type and size checked), library links (https only), labels, name plate
+- [x] Day/night window by the owner's local time; live updates to everyone
+- [ ] Image resizing and thumbnails (ImageSharp)
+- [ ] Admin screens: enable/disable items per company, company-branded items
+
+## Phase 5: Unifyri integration
+- [x] Public API v1 with API keys; presence by external id; knocks from Unifyri; call history by project
+- [x] Signed webhooks out (call.ended, knock.accepted) and in (task.assigned, user.created/updated/deactivated)
+- [x] Unifyri connector: current tasks on knock, call logging (endpoint paths configurable)
+- [ ] Confirm Unifyri's real API paths and auth, then set `Connectors:Unifyri`
+- [ ] Embeddable "who's available + knock" widget for Unifyri
+- [ ] Unifyri side: presence dots next to assignees, call log on projects
+
+## Phase 6: Hardening and launch prep
+- [ ] Redis-backed presence and occupancy for more than one API instance
+- [ ] TURN tested from corporate networks and mobile hotspots
+- [ ] Load test: 50 people on one floor, 3 meeting rooms at once
+- [ ] Company sign-up and invites
+- [ ] Pricing: standalone per seat vs. Unifyri add-on

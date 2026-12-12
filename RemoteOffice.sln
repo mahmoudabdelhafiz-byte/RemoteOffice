@@ -1,0 +1,64 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{477E8137-A580-4E22-8519-198FA5C2B4FC}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RemoteOffice.Api", "src\RemoteOffice.Api\RemoteOffice.Api.csproj", "{C1111430-67B3-4AC9-A7C5-D9E089865AE3}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RemoteOffice.Connectors", "src\RemoteOffice.Connectors\RemoteOffice.Connectors.csproj", "{4EACF50A-6FA9-4423-9EF3-A9F910D0D442}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RemoteOffice.Domain", "src\RemoteOffice.Domain\RemoteOffice.Domain.csproj", "{12A1FEA3-FBB0-4E7A-9FC3-56454F4E19F0}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RemoteOffice.Infrastructure", "src\RemoteOffice.Infrastructure\RemoteOffice.Infrastructure.csproj", "{83750442-7079-4E1E-92B7-7BB3674EB922}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RemoteOffice.Realtime", "src\RemoteOffice.Realtime\RemoteOffice.Realtime.csproj", "{787D0D5D-084D-479B-A34A-E07380EB7359}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{DAD99D79-C67B-4222-A504-CC5779AADFBB}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RemoteOffice.UnitTests", "tests\RemoteOffice.UnitTests\RemoteOffice.UnitTests.csproj", "{8BB7E0FD-9F3D-490A-99A7-7023CEC2FE76}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{C1111430-67B3-4AC9-A7C5-D9E089865AE3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C1111430-67B3-4AC9-A7C5-D9E089865AE3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C1111430-67B3-4AC9-A7C5-D9E089865AE3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C1111430-67B3-4AC9-A7C5-D9E089865AE3}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4EACF50A-6FA9-4423-9EF3-A9F910D0D442}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4EACF50A-6FA9-4423-9EF3-A9F910D0D442}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4EACF50A-6FA9-4423-9EF3-A9F910D0D442}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4EACF50A-6FA9-4423-9EF3-A9F910D0D442}.Release|Any CPU.Build.0 = Release|Any CPU
+		{12A1FEA3-FBB0-4E7A-9FC3-56454F4E19F0}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{12A1FEA3-FBB0-4E7A-9FC3-56454F4E19F0}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{12A1FEA3-FBB0-4E7A-9FC3-56454F4E19F0}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{12A1FEA3-FBB0-4E7A-9FC3-56454F4E19F0}.Release|Any CPU.Build.0 = Release|Any CPU
+		{83750442-7079-4E1E-92B7-7BB3674EB922}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{83750442-7079-4E1E-92B7-7BB3674EB922}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{83750442-7079-4E1E-92B7-7BB3674EB922}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{83750442-7079-4E1E-92B7-7BB3674EB922}.Release|Any CPU.Build.0 = Release|Any CPU
+		{787D0D5D-084D-479B-A34A-E07380EB7359}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{787D0D5D-084D-479B-A34A-E07380EB7359}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{787D0D5D-084D-479B-A34A-E07380EB7359}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{787D0D5D-084D-479B-A34A-E07380EB7359}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8BB7E0FD-9F3D-490A-99A7-7023CEC2FE76}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8BB7E0FD-9F3D-490A-99A7-7023CEC2FE76}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8BB7E0FD-9F3D-490A-99A7-7023CEC2FE76}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8BB7E0FD-9F3D-490A-99A7-7023CEC2FE76}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{C1111430-67B3-4AC9-A7C5-D9E089865AE3} = {477E8137-A580-4E22-8519-198FA5C2B4FC}
+		{4EACF50A-6FA9-4423-9EF3-A9F910D0D442} = {477E8137-A580-4E22-8519-198FA5C2B4FC}
+		{12A1FEA3-FBB0-4E7A-9FC3-56454F4E19F0} = {477E8137-A580-4E22-8519-198FA5C2B4FC}
+		{83750442-7079-4E1E-92B7-7BB3674EB922} = {477E8137-A580-4E22-8519-198FA5C2B4FC}
+		{787D0D5D-084D-479B-A34A-E07380EB7359} = {477E8137-A580-4E22-8519-198FA5C2B4FC}
+		{8BB7E0FD-9F3D-490A-99A7-7023CEC2FE76} = {DAD99D79-C67B-4222-A504-CC5779AADFBB}
+	EndGlobalSection
+EndGlobal

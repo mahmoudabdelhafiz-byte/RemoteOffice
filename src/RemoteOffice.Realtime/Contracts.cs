@@ -1,0 +1,50 @@
+using RemoteOffice.Connectors.Abstractions;
+using RemoteOffice.Domain.Entities;
+
+namespace RemoteOffice.Realtime;
+
+public record PresenceDto(Guid UserId, PresenceStatus Status, DateTimeOffset? Until);
+
+public record KnockDto(
+    Guid Id,
+    Guid FromUserId,
+    string FromName,
+    Guid ToUserId,
+    string ToName,
+    string? Reason,
+    KnockStatus Status,
+    bool Queued,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? RingsUntil,
+    DateTimeOffset? SnoozedUntil,
+    IReadOnlyList<WorkTask>? Context,
+    string? Note);
+
+public record CallJoinDto(Guid CallId, string LiveKitRoom, string ServerUrl, string Token, string Title, Guid? RoomId);
+
+public record MessageDto(Guid Id, ChannelType ChannelType, string ChannelId, Guid SenderId, string Body, DateTimeOffset CreatedAt);
+
+public record OccupancyDto(Guid RoomId, IReadOnlyList<Guid> UserIds);
+
+public record DoorBadgeDto(Guid UserId, string Text, string? Url);
+
+/// <summary>Events the server sends to browsers. Method names are the SignalR event names.</summary>
+public interface IOfficeClient
+{
+    Task PresenceChanged(PresenceDto presence);
+    Task KnockReceived(KnockDto knock);
+    Task KnockAnswered(KnockDto knock);
+    Task KnockClosed(KnockDto knock);
+    Task CallReady(CallJoinDto call);
+    Task RoomOccupancyChanged(OccupancyDto occupancy);
+    Task MessageCreated(MessageDto message);
+    Task RoomDecorChanged(Guid roomId, int version);
+    Task DoorBadge(DoorBadgeDto badge);
+}
+
+public static class Groups
+{
+    public static string Tenant(Guid tenantId) => $"tenant:{tenantId:N}";
+    public static string User(Guid userId) => $"user:{userId:N}";
+    public static string RoomChat(Guid roomId) => $"roomchat:{roomId:N}";
+}
