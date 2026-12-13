@@ -9,13 +9,17 @@ A virtual office for remote teams. Everyone has their own room on a shared floor
 - **Doors show status.** An open door means come in, a half-open door means away, and a closed door means focus, in a call, or offline.
 - **Walk over and knock.** When you knock, everyone on the floor sees your avatar leave your office, walk along the hallway and knock at the door. If you're let in you step inside; otherwise you walk back. The reason for the knock stays private between the two of you.
 - **Knock to talk.** Add a short reason ("Quick question about the gate API, 2 min"). The other person answers *Come in*, *In 5 min* or *Not now*. Knocks on someone in Focus, in a call or outside work hours wait and ring once they're free.
-- **Meeting rooms and lounge.** Walk in to join the room's call. Meeting rooms can be closed so people must knock.
+- **Meeting rooms and lounge.** Furnished rooms drawn like the rest of the plan: a conference table with chairs and a screen showing the company logo, and a lounge with sofas, armchairs, bean bags and a coffee corner. People who walk in are shown sitting in the chairs. Walk in to join the room's call. Meeting rooms can be closed so people must knock.
 - **Chat.** One lounge channel for everyone, a chat for each room's call, and direct messages.
 - **Your company's look.** Admins set the company name, office name, logo and three colours (brand, walls, floor) under *Company look*, with a live preview and five starting palettes. The logo shows in the top bar, on a sign at the top of the floor, in meeting rooms, on the sign-in page, as the browser tab icon, and as a "Company logo" frame people can hang in their office. Colours are checked so text always stays readable. Door status colours stay the same everywhere so they always mean the same thing.
 - **Decorate your office.** Choose from 35 items: plants, bookshelves whose books open links, frames that show your own photos, furniture, window views that change between day and night with your local time, a name plate, and wall and floor styles.
 - **Unifyri connection.** Share one login with Unifyri, see a person's current tasks when you knock, log calls to projects, show "new task" badges on doors, and keep members in sync. It runs as a separate product connected through APIs and signed webhooks.
 
 ![The office in a company's own look](docs/screenshots/branded-floor.png)
+
+| Meeting room | Lounge |
+| --- | --- |
+| ![Meeting room with people at the table](docs/screenshots/meeting-room.png) | ![Lounge with sofas and a coffee corner](docs/screenshots/lounge.png) |
 
 | Walking over to knock | Incoming knock | Decorate |
 | --- | --- | --- |

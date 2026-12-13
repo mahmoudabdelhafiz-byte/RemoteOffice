@@ -172,19 +172,6 @@ a { color: var(--meeting); }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 
-/* Shared rooms: a table with seats, people sit at it. */
-.room-meeting, .room-lounge { background: #eef0f6; }
-.room-lounge { background: #f1efe7; }
-.table-area { flex: 1; display: grid; place-items: center; padding: 0.75rem; border-top: 1px solid var(--rule); }
-.table {
-  position: relative;
-  display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 8px;
-  padding: 14px 18px; border-radius: 40px; background: #d1c2a8; border: 2px solid #b8a688;
-  max-width: 320px;
-}
-.table-lounge { border-radius: 10px; background: #c8b99c; }
-.seat { width: 30px; height: 30px; border-radius: 50%; background: var(--surface); border: 1.5px dashed #a8987c; display: grid; place-items: center; }
-.seat.is-taken { border-style: solid; border-color: var(--meeting); }
 .room.is-busy { border-color: var(--wall); }
 .room.is-busy .room-time { color: var(--meeting); font-weight: 600; }
 
@@ -482,3 +469,14 @@ a { color: var(--meeting); }
 .bp-btn { align-self: flex-end; font-size: 0.72rem; font-weight: 700; padding: 0.15rem 0.5rem; border-radius: 4px; }
 .bp-hall { height: 40px; margin-top: 0; }
 @media (max-width: 820px) { .branding-body { grid-template-columns: 1fr; } }
+
+/* ---------- illustrated meeting rooms & lounge ---------- */
+.scene-wrap { position: relative; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); line-height: 0; }
+.shared-scene { display: block; width: 100%; height: auto; }
+.seated { position: absolute; transform: translate(-50%, -50%); line-height: 1; }
+.seated .avatar { box-shadow: 0 0 0 2px var(--surface), 0 2px 0 3px rgba(31, 42, 51, 0.25); }
+.seated-extra {
+  position: absolute; right: 8px; bottom: 8px; line-height: 1;
+  background: var(--surface); border: 1.5px solid var(--ink); border-radius: 99px; padding: 0.15rem 0.5rem;
+  font-size: 0.74rem; font-weight: 700;
+}

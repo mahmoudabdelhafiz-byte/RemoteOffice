@@ -53,21 +53,43 @@ export function RoomScene({ theme, decor, night, editable, selected, onSelectSlo
   return (
     <svg viewBox="0 0 240 150" className="room-scene" role="img" aria-label={title}>
       <defs>
-        <pattern id={patternId} width="24" height="12" patternUnits="userSpaceOnUse">
-          <rect width="24" height="12" fill={floor.base} />
-          {theme.floorType === 'tiles' ? (
-            <path d="M0 0h24v12H0z M12 0v12" stroke={floor.line} fill="none" />
-          ) : theme.floorType === 'wood' ? (
-            <path d="M0 11.5h24M8 0v6M20 6v6" stroke={floor.line} />
-          ) : null}
-        </pattern>
+        <FloorPattern id={patternId} type={theme.floorType} base={floor.base} line={floor.line} />
+        <linearGradient id="room-wall-light" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#ffffff" stopOpacity="0.3" />
+          <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+        </linearGradient>
+        <linearGradient id="room-floor-shade" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#000000" stopOpacity="0.12" />
+          <stop offset="0.25" stopColor="#000000" stopOpacity="0" />
+        </linearGradient>
       </defs>
+
+      {/* back wall, seen from the front */}
       <rect x="0" y="0" width="240" height="58" fill={theme.wallColor} />
       {theme.wallpaper === 'stripes' && (
         <path d="M0 0v58M12 0v58M24 0v58M36 0v58M48 0v58M60 0v58M72 0v58M84 0v58M96 0v58M108 0v58M120 0v58M132 0v58M144 0v58M156 0v58M168 0v58M180 0v58M192 0v58M204 0v58M216 0v58M228 0v58" stroke="#00000010" strokeWidth="5" />
       )}
+      <rect x="0" y="0" width="240" height="58" fill="url(#room-wall-light)" />
+      <rect x="0" y="0" width="240" height="2.5" fill="#00000014" />
+
+      {/* floor, seen from above */}
       <rect x="0" y="58" width="240" height="92" fill={`url(#${patternId})`} />
-      <rect x="0" y="56" width="240" height="3" fill="#00000018" />
+      <rect x="0" y="58" width="240" height="92" fill="url(#room-floor-shade)" />
+      {!night && bySlot.has('Window:0') && (
+        <path d="M84 59h72l26 70H58z" fill="#fffbe8" opacity="0.18" />
+      )}
+      {night && <rect x="0" y="0" width="240" height="150" fill="#1b2a4a" opacity="0.08" />}
+
+      {/* skirting board */}
+      <rect x="0" y="54" width="240" height="4" fill="#ece6db" />
+      <rect x="0" y="58" width="240" height="2" fill="#0000001f" />
+
+      {/* soft shadows under furniture standing on the floor */}
+      {SLOT_BOXES.Floor.map((box, i) =>
+        bySlot.has(`Floor:${i}`) ? (
+          <ellipse key={`sh${i}`} cx={box.x + box.size / 2 + 2} cy={box.y + box.size - 3} rx={box.size * 0.38} ry="4.5" fill="#00000024" />
+        ) : null,
+      )}
 
       {order.flatMap((slotType) =>
         SLOT_BOXES[slotType].map((box, slotIndex) => {
@@ -118,6 +140,45 @@ export function RoomScene({ theme, decor, night, editable, selected, onSelectSlo
         }),
       )}
     </svg>
+  )
+}
+
+/** Floor textures: staggered wood planks, carpet weave, tiles with grout, speckled concrete. */
+function FloorPattern({ id, type, base, line }: { id: string; type: string; base: string; line: string }) {
+  if (type === 'tiles')
+    return (
+      <pattern id={id} width="20" height="20" patternUnits="userSpaceOnUse">
+        <rect width="20" height="20" fill={base} />
+        <rect x="1" y="1" width="18" height="18" fill="#ffffff" opacity="0.18" />
+        <path d="M0 0.5h20M0.5 0v20" stroke={line} />
+      </pattern>
+    )
+  if (type === 'carpet')
+    return (
+      <pattern id={id} width="8" height="8" patternUnits="userSpaceOnUse">
+        <rect width="8" height="8" fill={base} />
+        <circle cx="2" cy="2" r="0.8" fill={line} />
+        <circle cx="6" cy="6" r="0.8" fill="#ffffff" opacity="0.12" />
+      </pattern>
+    )
+  if (type === 'concrete')
+    return (
+      <pattern id={id} width="30" height="30" patternUnits="userSpaceOnUse">
+        <rect width="30" height="30" fill={base} />
+        <circle cx="5" cy="7" r="0.9" fill={line} />
+        <circle cx="19" cy="4" r="0.6" fill="#ffffff" opacity="0.3" />
+        <circle cx="24" cy="21" r="0.9" fill={line} />
+        <circle cx="10" cy="24" r="0.6" fill="#ffffff" opacity="0.3" />
+        <path d="M0 29.5h30" stroke={line} opacity="0.5" />
+      </pattern>
+    )
+  return (
+    <pattern id={id} width="64" height="16" patternUnits="userSpaceOnUse">
+      <rect width="64" height="16" fill={base} />
+      <rect y="8" width="64" height="8" fill="#000000" opacity="0.035" />
+      <rect x="20" y="0" width="22" height="8" fill="#ffffff" opacity="0.07" />
+      <path d="M0 7.5h64M0 15.5h64M20 0v8M52 0v8M8 8v8M40 8v8" stroke={line} />
+    </pattern>
   )
 }
 

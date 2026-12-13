@@ -4,6 +4,7 @@ import { RoomScene } from '../decor/RoomScene'
 import { Avatar } from '../presence/Avatar'
 import { isNight, localTime, statusText } from '../presence/status'
 import { Door } from './Door'
+import { LoungeScene, MeetingScene, SCENE_H, SCENE_W, loungeSeats, meetingSeats } from './SharedScenes'
 
 interface Props {
   room: Room
@@ -62,34 +63,41 @@ function SharedRoom({ room, style }: { room: Room; style: React.CSSProperties })
   const office = useOffice()
   const inside = office.occupancy[room.id] ?? []
   const amInside = inside.includes(office.me.id)
-  const seats = Math.min(room.capacity, room.type === 'Lounge' ? 10 : 8)
+  const branding = office.office?.branding
+  const isLounge = room.type === 'Lounge'
+  const seats = isLounge ? loungeSeats() : meetingSeats(room.capacity).seats
+  const seated = inside.slice(0, seats.length)
+  const extra = inside.length - seated.length
 
   return (
     <article data-room-id={room.id} className={`room room-${room.type.toLowerCase()}${inside.length ? ' is-busy' : ''}`} style={style}>
       <header className="room-head">
         <h3>
-          {office.office?.branding.logoUrl && <img className="room-logo" src={office.office.branding.logoUrl} alt="" />}
+          {branding?.logoUrl && <img className="room-logo" src={branding.logoUrl} alt="" />}
           {room.name}
         </h3>
         <span className="room-time">{inside.length ? `${inside.length} inside` : 'Empty'}</span>
       </header>
 
-      <div className="table-area">
-        <div className={`table table-${room.type.toLowerCase()}`}>
-          {Array.from({ length: seats }, (_, i) => {
-            const userId = inside[i]
-            return (
-              <span key={i} className={`seat${userId ? ' is-taken' : ''}`}>
-                {userId && <Avatar member={office.member(userId)} size={26} />}
-              </span>
-            )
-          })}
-        </div>
+      <div className="scene-wrap">
+        {isLounge ? (
+          <LoungeScene id={`s${room.id.slice(0, 8)}`} wallColor="#efe6da" night={isNight(office.me)} />
+        ) : (
+          <MeetingScene id={`s${room.id.slice(0, 8)}`} capacity={room.capacity} wallColor="#e4eaef"
+            logoUrl={branding?.logoUrl ?? null} companyName={branding?.companyName ?? ''} />
+        )}
+        {/* People in the room sit in the chairs */}
+        {seated.map((userId, i) => (
+          <span key={userId} className="seated" style={{ left: `${(seats[i]!.x / SCENE_W) * 100}%`, top: `${(seats[i]!.y / SCENE_H) * 100}%` }}>
+            <Avatar member={office.member(userId)} size={24} />
+          </span>
+        ))}
+        {extra > 0 && <span className="seated-extra">+{extra} more</span>}
       </div>
 
       <footer className="room-foot">
         <span className="status-text">
-          {room.doorClosed ? 'Door closed: knock to join' : room.type === 'Lounge' ? 'Drop in any time' : `Up to ${room.capacity} people`}
+          {room.doorClosed ? 'Door closed: knock to join' : isLounge ? 'Drop in any time' : `Up to ${room.capacity} people`}
         </span>
         {amInside ? (
           <button className="btn btn-quiet" onClick={() => office.leaveCall()}>Leave</button>
