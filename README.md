@@ -100,12 +100,12 @@ This starts the web app, API, PostgreSQL, Redis and LiveKit. Add `--profile turn
 
 ## Tests
 
-```bash
-dotnet test               # knock rules, presence, work hours, decor rules, webhook signatures, LiveKit tokens
-cd web && npm run build   # type-checks the web app
-```
+Three layers, all run by CI on every push. See [docs/TESTING.md](docs/TESTING.md).
 
-CI runs both on every push (`.github/workflows/ci.yml`).
+```bash
+dotnet test                                   # 50 unit + 18 integration tests
+cd e2e && npm install && npx playwright install chromium && npm test   # 9 browser tests
+```
 
 ## Public API for connected products
 
@@ -130,7 +130,9 @@ src/
   RemoteOffice.Infrastructure/  EF Core, demo data, decor catalog, image storage
   RemoteOffice.Connectors/      work-tool connectors (Unifyri), webhooks in and out
   RemoteOffice.Api/             host: REST endpoints, auth, public API
-tests/RemoteOffice.UnitTests/
+tests/RemoteOffice.UnitTests/         rules on their own
+tests/RemoteOffice.IntegrationTests/  real API + live connection with several people
+e2e/                            browser tests (Playwright)
 web/                            React app (floor, knock, call, chat, decor)
 deploy/                         Dockerfiles, docker-compose, LiveKit and nginx config
 docs/                           architecture, open-source references, roadmap

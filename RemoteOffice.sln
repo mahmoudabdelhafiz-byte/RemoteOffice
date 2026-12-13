@@ -19,6 +19,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{DAD99D79
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RemoteOffice.UnitTests", "tests\RemoteOffice.UnitTests\RemoteOffice.UnitTests.csproj", "{8BB7E0FD-9F3D-490A-99A7-7023CEC2FE76}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RemoteOffice.IntegrationTests", "tests\RemoteOffice.IntegrationTests\RemoteOffice.IntegrationTests.csproj", "{B808B1B9-91D8-4320-8B6C-A2A72269E7B7}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -52,6 +54,10 @@ Global
 		{8BB7E0FD-9F3D-490A-99A7-7023CEC2FE76}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{8BB7E0FD-9F3D-490A-99A7-7023CEC2FE76}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{8BB7E0FD-9F3D-490A-99A7-7023CEC2FE76}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B808B1B9-91D8-4320-8B6C-A2A72269E7B7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B808B1B9-91D8-4320-8B6C-A2A72269E7B7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B808B1B9-91D8-4320-8B6C-A2A72269E7B7}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B808B1B9-91D8-4320-8B6C-A2A72269E7B7}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{C1111430-67B3-4AC9-A7C5-D9E089865AE3} = {477E8137-A580-4E22-8519-198FA5C2B4FC}
@@ -60,5 +66,6 @@ Global
 		{83750442-7079-4E1E-92B7-7BB3674EB922} = {477E8137-A580-4E22-8519-198FA5C2B4FC}
 		{787D0D5D-084D-479B-A34A-E07380EB7359} = {477E8137-A580-4E22-8519-198FA5C2B4FC}
 		{8BB7E0FD-9F3D-490A-99A7-7023CEC2FE76} = {DAD99D79-C67B-4222-A504-CC5779AADFBB}
+		{B808B1B9-91D8-4320-8B6C-A2A72269E7B7} = {DAD99D79-C67B-4222-A504-CC5779AADFBB}
 	EndGlobalSection
 EndGlobal

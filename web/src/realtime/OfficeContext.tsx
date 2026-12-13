@@ -223,10 +223,15 @@ export function OfficeProvider({ me, children }: { me: Member; children: ReactNo
     hub.onclose(() => dispatch({ type: 'connected', value: false }))
 
     api.office().then((o) => !disposed && dispatch({ type: 'office', office: o })).catch((e) => notify(`Couldn't load the office: ${e.message}`, 'bad'))
-    hub.start().then(sync).catch((e) => !disposed && notify(`Couldn't connect: ${e.message}`, 'bad'))
+    // Start on the next tick: React's development mode mounts, unmounts and remounts once, and starting
+    // straight away would begin a connection only to cancel it mid-handshake.
+    const startTimer = window.setTimeout(() => {
+      hub.start().then(sync).catch((e) => !disposed && notify(`Couldn't connect: ${e.message}`, 'bad'))
+    }, 0)
 
     return () => {
       disposed = true
+      window.clearTimeout(startTimer)
       void hub.stop()
     }
   }, [me.id, notify])
