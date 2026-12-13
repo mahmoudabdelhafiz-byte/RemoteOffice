@@ -18,6 +18,7 @@ public sealed class OfficeHub(
     IOfficeStore store,
     KnockService knocks,
     CallService calls,
+    GatheringService gatherings,
     ChatService chat,
     TimeProvider clock) : Hub<IOfficeClient>
 {
@@ -68,6 +69,31 @@ public sealed class OfficeHub(
         await Groups.AddToGroupAsync(Context.ConnectionId, Realtime.Groups.RoomChat(roomId));
         return join;
     });
+
+    /// <summary>Invite everyone online to the lounge. The caller walks in straight away.</summary>
+    public Task<GatheringStartedDto> StartCoffeeTime() => Guard(async () =>
+    {
+        var started = await gatherings.StartCoffeeAsync(UserId);
+        await Groups.AddToGroupAsync(Context.ConnectionId, Realtime.Groups.RoomChat(started.Join.RoomId!.Value));
+        return started;
+    });
+
+    /// <summary>Invite chosen people to a meeting room. The caller walks in straight away.</summary>
+    public Task<GatheringStartedDto> StartMeeting(Guid roomId, Guid[] userIds, string? topic) => Guard(async () =>
+    {
+        var started = await gatherings.StartMeetingAsync(UserId, roomId, userIds ?? [], topic);
+        await Groups.AddToGroupAsync(Context.ConnectionId, Realtime.Groups.RoomChat(roomId));
+        return started;
+    });
+
+    public Task<CallJoinDto> JoinGathering(Guid gatheringId) => Guard(async () =>
+    {
+        var join = await gatherings.JoinAsync(UserId, gatheringId);
+        await Groups.AddToGroupAsync(Context.ConnectionId, Realtime.Groups.RoomChat(join.RoomId!.Value));
+        return join;
+    });
+
+    public Task DeclineGathering(Guid gatheringId) => Guard(() => gatherings.DeclineAsync(UserId, gatheringId));
 
     public Task LeaveCall(Guid callId) => Guard(async () =>
     {

@@ -5,6 +5,7 @@ import { ChatPanel } from './features/chat/ChatPanel'
 import { BrandingDialog } from './features/branding/BrandingDialog'
 import { applyBranding } from './features/branding/theme'
 import { DecorEditor } from './features/decor/DecorEditor'
+import { CoffeeDialog, CupIcon, MeetingDialog, MeetingIcon } from './features/gather/GatherDialogs'
 import { FloorPlan } from './features/floor/FloorPlan'
 import { KnockDialog } from './features/knock/KnockDialog'
 import { KnockTray } from './features/knock/KnockTray'
@@ -39,6 +40,7 @@ function OfficeScreen({ onSignOut }: { onSignOut: () => void }) {
   const [knockTarget, setKnockTarget] = useState<string | null>(null)
   const [decorating, setDecorating] = useState<Room | null>(null)
   const [branding, setBranding] = useState(false)
+  const [gather, setGather] = useState<'coffee' | 'meeting' | null>(null)
   const brand = office.office?.branding
 
   useEffect(() => {
@@ -56,6 +58,12 @@ function OfficeScreen({ onSignOut }: { onSignOut: () => void }) {
           </span>
           {!office.connected && <span className="offline-pill">Reconnecting…</span>}
         </div>
+        {office.office && (
+          <div className="gather-buttons">
+            <button className="btn btn-gather" onClick={() => setGather('coffee')}><CupIcon /> Coffee time</button>
+            <button className="btn btn-gather" onClick={() => setGather('meeting')}><MeetingIcon /> Start meeting</button>
+          </div>
+        )}
         {office.me.isAdmin && office.office && (
           <button className="btn btn-quiet" onClick={() => setBranding(true)}>Company look</button>
         )}
@@ -77,6 +85,8 @@ function OfficeScreen({ onSignOut }: { onSignOut: () => void }) {
       {knockTarget && <KnockDialog userId={knockTarget} onClose={() => setKnockTarget(null)} />}
       {decorating && <DecorEditor room={decorating} onClose={() => setDecorating(null)} />}
       {branding && <BrandingDialog onClose={() => setBranding(false)} />}
+      {gather === 'coffee' && <CoffeeDialog onClose={() => setGather(null)} />}
+      {gather === 'meeting' && <MeetingDialog onClose={() => setGather(null)} />}
     </div>
   )
 }

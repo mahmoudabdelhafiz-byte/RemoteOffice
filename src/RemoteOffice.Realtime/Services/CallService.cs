@@ -52,7 +52,8 @@ public sealed class CallService(
     }
 
     /// <summary>Walk into a meeting room or the lounge and join its call.</summary>
-    public async Task<CallJoinDto> EnterRoomAsync(Guid userId, Guid roomId, CancellationToken ct = default)
+    /// <param name="invited">True when joining a meeting or coffee time you were invited to: a closed door doesn't stop you.</param>
+    public async Task<CallJoinDto> EnterRoomAsync(Guid userId, Guid roomId, CancellationToken ct = default, bool invited = false)
     {
         var user = await store.GetUserAsync(userId, ct) ?? throw new DomainException("Unknown user.");
         var room = await store.GetRoomAsync(roomId, ct);
@@ -61,7 +62,7 @@ public sealed class CallService(
             throw new DomainException("This is someone's office. Knock on the door first.");
 
         var inside = occupancy.Occupants(room.Id);
-        if (room.DoorClosed && inside.Count > 0 && !inside.Contains(userId))
+        if (room.DoorClosed && !invited && inside.Count > 0 && !inside.Contains(userId))
             throw new DomainException("The door is closed. Knock or send a message to the people inside.");
         if (inside.Count >= room.Capacity && !inside.Contains(userId))
             throw new DomainException("This room is full.");
@@ -85,6 +86,8 @@ public sealed class CallService(
         return new CallJoinDto(call.Id, room.LiveKitRoomName, tokens.ServerUrl,
             tokens.CreateJoinToken(room.LiveKitRoomName, userId, user.DisplayName), room.Name, room.Id);
     }
+
+    public IReadOnlyList<Guid> OccupantsOf(Guid roomId) => occupancy.Occupants(roomId);
 
     public async Task LeaveCallAsync(Guid userId, Guid callId, CancellationToken ct = default)
     {

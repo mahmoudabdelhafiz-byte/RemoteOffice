@@ -2,7 +2,7 @@ import { HubConnection, HubConnectionBuilder, HubConnectionState, LogLevel } fro
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react'
 import { api, getToken } from '../api/client'
 import type {
-  Branding, CallJoin, ChannelType, DoorBadge, DoorKnock, Knock, KnockAnswer, Member, Message, Occupancy, Office, Presence, PresenceStatus, Room,
+  Branding, CallJoin, ChannelType, DoorBadge, DoorKnock, GatheringInvite, GatheringStarted, Knock, KnockAnswer, Member, Message, Occupancy, Office, Presence, PresenceStatus, Room,
 } from '../api/types'
 
 export interface Notice {
@@ -20,6 +20,8 @@ interface State {
   /** Open knocks in the whole office, keyed by knock id: who is standing at whose door. */
   floorKnocks: Record<string, DoorKnock>
   incoming: Knock[]
+  /** Coffee time and meeting invitations waiting for an answer. */
+  invites: GatheringInvite[]
   outgoing: Knock | null
   call: CallJoin | null
   /** Messages keyed by channel id, oldest first. */
@@ -41,6 +43,8 @@ type Action =
   | { type: 'knockIn'; knock: Knock }
   | { type: 'knockClosed'; knock: Knock }
   | { type: 'outgoing'; knock: Knock | null }
+  | { type: 'invite'; invite: GatheringInvite }
+  | { type: 'inviteDone'; id: string }
   | { type: 'call'; call: CallJoin | null }
   | { type: 'history'; channelId: string; messages: Message[] }
   | { type: 'message'; message: Message; mine: boolean }
@@ -87,6 +91,10 @@ function reducer(s: State, a: Action): State {
       }
     case 'outgoing':
       return { ...s, outgoing: a.knock }
+    case 'invite':
+      return { ...s, invites: [...s.invites.filter((i) => i.id !== a.invite.id), a.invite] }
+    case 'inviteDone':
+      return { ...s, invites: s.invites.filter((i) => i.id !== a.id) }
     case 'call':
       return { ...s, call: a.call }
     case 'history': {
@@ -129,6 +137,10 @@ interface OfficeApi extends State {
   markRead: (channelId: string) => void
   roomUpdated: (room: Room) => void
   brandingUpdated: (branding: Branding) => void
+  startCoffee: () => Promise<boolean>
+  startMeeting: (roomId: string, userIds: string[], topic: string) => Promise<boolean>
+  joinGathering: (id: string) => Promise<void>
+  declineGathering: (id: string) => Promise<void>
   notify: (text: string, tone?: Notice['tone']) => void
   dismiss: (id: number) => void
 }
@@ -143,9 +155,18 @@ export function useOffice(): OfficeApi {
 
 let noticeId = 0
 
+function gatheringSummary(g: GatheringStarted, name: (id: string) => string | undefined): string {
+  const what = g.kind === 'Coffee' ? 'Coffee time' : 'Meeting'
+  const parts = [`${what}: ${g.invited.length + g.busy.length} invited.`]
+  if (g.busy.length) parts.push(`${g.busy.map((id) => name(id) ?? 'Someone').join(', ')} ${g.busy.length === 1 ? 'is' : 'are'} busy and will join when ready.`)
+  if (g.offline.length && g.kind === 'Meeting') parts.push(`${g.offline.length} offline got a message.`)
+  if (!g.invited.length && !g.busy.length) return `${what}: nobody else is online right now.`
+  return parts.join(' ')
+}
+
 export function OfficeProvider({ me, children }: { me: Member; children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, {
-    me, office: null, connected: false, presence: {}, occupancy: {}, floorKnocks: {}, incoming: [], outgoing: null, call: null,
+    me, office: null, connected: false, presence: {}, occupancy: {}, floorKnocks: {}, incoming: [], invites: [], outgoing: null, call: null,
     messages: {}, unread: {}, badges: {}, notices: [],
   })
   const hubRef = useRef<HubConnection | null>(null)
@@ -182,6 +203,8 @@ export function OfficeProvider({ me, children }: { me: Member; children: ReactNo
     hub.on('DoorBadge', (b: DoorBadge) => dispatch({ type: 'badge', badge: b }))
     hub.on('DoorKnock', (k: DoorKnock) => dispatch({ type: 'doorKnock', knock: k }))
     hub.on('BrandingChanged', (b: Branding) => dispatch({ type: 'branding', branding: b }))
+    hub.on('GatheringInvite', (i: GatheringInvite) => dispatch({ type: 'invite', invite: i }))
+    hub.on('GatheringDeclined', (_id: string, _userId: string, name: string) => notify(`${name} can't join right now.`))
     hub.on('RoomDecorChanged', async (roomId: string) => {
       try {
         dispatch({ type: 'room', room: await api.room(roomId) })
@@ -291,6 +314,29 @@ export function OfficeProvider({ me, children }: { me: Member; children: ReactNo
       markRead: (channelId) => dispatch({ type: 'read', channelId }),
       roomUpdated: (room) => dispatch({ type: 'room', room }),
       brandingUpdated: (branding) => dispatch({ type: 'branding', branding }),
+      startCoffee: async () => {
+        const started = await invoke<GatheringStarted>('StartCoffeeTime')
+        if (!started) return false
+        dispatch({ type: 'call', call: started.join })
+        notify(gatheringSummary(started, (id) => members.get(id)?.displayName), 'good')
+        return true
+      },
+      startMeeting: async (roomId, userIds, topic) => {
+        const started = await invoke<GatheringStarted>('StartMeeting', roomId, userIds, topic || null)
+        if (!started) return false
+        dispatch({ type: 'call', call: started.join })
+        notify(gatheringSummary(started, (id) => members.get(id)?.displayName), 'good')
+        return true
+      },
+      joinGathering: async (id) => {
+        dispatch({ type: 'inviteDone', id })
+        const join = await invoke<CallJoin>('JoinGathering', id)
+        if (join) dispatch({ type: 'call', call: join })
+      },
+      declineGathering: async (id) => {
+        dispatch({ type: 'inviteDone', id })
+        await invoke('DeclineGathering', id)
+      },
       notify,
       dismiss: (id) => dispatch({ type: 'dismiss', id }),
     }

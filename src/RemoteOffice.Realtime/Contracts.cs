@@ -1,5 +1,6 @@
 using RemoteOffice.Connectors.Abstractions;
 using RemoteOffice.Domain.Entities;
+using RemoteOffice.Domain.Rules;
 
 namespace RemoteOffice.Realtime;
 
@@ -28,6 +29,14 @@ public record OccupancyDto(Guid RoomId, IReadOnlyList<Guid> UserIds);
 
 public record DoorBadgeDto(Guid UserId, string Text, string? Url);
 
+/// <summary>An invitation to coffee time or a meeting. AutoJoinSeconds is null when the person shouldn't be moved automatically.</summary>
+public record GatheringInviteDto(Guid Id, GatheringKind Kind, Guid OrganizerId, string OrganizerName, Guid RoomId, string RoomName,
+    string? Topic, int? AutoJoinSeconds, DateTimeOffset ExpiresAt);
+
+/// <summary>What the organizer gets back: their own call and who was invited, busy or offline.</summary>
+public record GatheringStartedDto(Guid Id, GatheringKind Kind, CallJoinDto Join, IReadOnlyList<Guid> Invited, IReadOnlyList<Guid> Busy,
+    IReadOnlyList<Guid> Offline);
+
 public record BrandingDto(string CompanyName, string OfficeName, Guid? LogoAssetId, string? LogoUrl, string PrimaryColor, string WallColor,
     string BackgroundColor);
 
@@ -53,6 +62,10 @@ public interface IOfficeClient
     Task DoorKnock(DoorKnockDto knock);
     /// <summary>The company changed its name, logo or colours.</summary>
     Task BrandingChanged(BrandingDto branding);
+    /// <summary>You're invited to coffee time or a meeting.</summary>
+    Task GatheringInvite(GatheringInviteDto invite);
+    /// <summary>To the organizer: someone chose "Not now".</summary>
+    Task GatheringDeclined(Guid gatheringId, Guid userId, string name);
 }
 
 public static class Groups

@@ -190,3 +190,41 @@ public class BrandingRulesTests
     public void Picks_readable_text_on_brand_colour(string brand, string expected) =>
         Assert.Equal(expected, BrandingRules.TextOn(brand));
 }
+
+public class GatheringRulesTests
+{
+    [Theory]
+    [InlineData(PresenceStatus.Available, 10)]
+    [InlineData(PresenceStatus.Away, 10)]
+    [InlineData(PresenceStatus.Focus, null)]
+    [InlineData(PresenceStatus.InMeeting, null)]
+    public void Only_free_people_join_automatically(PresenceStatus status, int? seconds) =>
+        Assert.Equal(seconds, GatheringRules.AutoJoinFor(status));
+
+    [Fact]
+    public void Offline_people_are_not_invited() => Assert.False(GatheringRules.CanBeInvited(PresenceStatus.Offline));
+
+    [Fact]
+    public void Room_must_fit_everyone_already_inside_plus_organizer_and_invitees()
+    {
+        var organizer = Guid.NewGuid();
+        var inside = new[] { Guid.NewGuid() };
+        var invitees = new[] { Guid.NewGuid(), Guid.NewGuid() };
+        Assert.True(GatheringRules.Fits(4, inside, organizer, invitees));
+        Assert.False(GatheringRules.Fits(3, inside, organizer, invitees));
+        // someone already inside who is also invited only counts once
+        Assert.True(GatheringRules.Fits(3, [invitees[0]], organizer, invitees));
+    }
+
+    [Fact]
+    public void Coffee_time_has_a_cooldown_per_person()
+    {
+        var registry = new RemoteOffice.Realtime.Services.GatheringRegistry();
+        var me = Guid.NewGuid();
+        var now = new DateTimeOffset(2026, 12, 13, 9, 0, 0, TimeSpan.Zero);
+        Assert.True(registry.TryStartCoffee(me, now));
+        Assert.False(registry.TryStartCoffee(me, now.AddMinutes(2)));
+        Assert.True(registry.TryStartCoffee(Guid.NewGuid(), now.AddMinutes(2)));
+        Assert.True(registry.TryStartCoffee(me, now.AddMinutes(5)));
+    }
+}

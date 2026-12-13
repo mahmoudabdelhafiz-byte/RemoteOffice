@@ -15,6 +15,9 @@ public sealed class EfOfficeStore(AppDbContext db) : IOfficeStore
     public Task<Room?> GetRoomAsync(Guid roomId, CancellationToken ct = default) =>
         db.Rooms.FirstOrDefaultAsync(r => r.Id == roomId, ct);
 
+    public async Task<IReadOnlyList<Room>> GetRoomsAsync(Guid tenantId, CancellationToken ct = default) =>
+        await db.Rooms.Where(r => r.TenantId == tenantId).OrderBy(r => r.Y).ThenBy(r => r.X).ToListAsync(ct);
+
     public Task<Room?> GetPrivateRoomOfAsync(Guid userId, CancellationToken ct = default) =>
         db.Rooms.FirstOrDefaultAsync(r => r.OwnerUserId == userId && r.Type == RoomType.Private, ct);
 

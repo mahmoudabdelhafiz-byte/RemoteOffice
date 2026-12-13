@@ -22,6 +22,8 @@ public static class RealtimeServiceCollectionExtensions
         services.AddScoped<ChatService>();
         services.AddScoped<CallService>();
         services.AddScoped<KnockService>();
+        services.AddSingleton<GatheringRegistry>();
+        services.AddScoped<GatheringService>();
         services.AddHostedService<OfficeTimersService>();
         return services;
     }

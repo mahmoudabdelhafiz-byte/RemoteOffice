@@ -28,6 +28,13 @@ Status against the plan. Done means built and covered by tests or the browser te
 - [ ] Browser notifications when the tab is in the background
 - [ ] Knock to join a closed meeting room (today: message the people inside)
 
+## Gatherings
+- [x] Coffee time: invite everyone online to the lounge (10-second countdown, mic on, "Not now", 5-minute cooldown)
+- [x] Start meeting: pick people, a meeting room and a topic; capacity checked; closed doors don't block invitees
+- [x] Busy people (Focus, in a call) are never moved; offline meeting invitees get a direct message
+- [ ] Scheduled gatherings (e.g. daily standup at 09:30 from the Unifyri calendar)
+- [ ] Admin setting: who may call coffee time
+
 ## Phase 4: Office decoration
 - [x] 35-item catalog, wall/floor/desk/window spots, colour options, wall colour, wallpaper, floor type
 - [x] Image upload for frames (type and size checked), library links (https only), labels, name plate

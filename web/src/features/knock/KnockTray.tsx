@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Knock } from '../../api/types'
 import { useOffice } from '../../realtime/OfficeContext'
+import { InviteCard } from '../gather/InviteCard'
 import { Avatar } from '../presence/Avatar'
 
 /** Incoming knocks (with answer buttons), the knock you're waiting on, and short notices. */
@@ -8,6 +9,9 @@ export function KnockTray() {
   const office = useOffice()
   return (
     <div className="tray" aria-live="polite">
+      {office.invites.map((i) => (
+        <InviteCard key={i.id} invite={i} />
+      ))}
       {office.incoming.map((k) => (
         <IncomingKnock key={k.id} knock={k} />
       ))}

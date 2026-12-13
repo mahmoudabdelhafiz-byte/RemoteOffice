@@ -21,7 +21,8 @@ export function ChatPanel() {
 
   const roomChannel: Channel | null = useMemo(() => {
     const roomId = office.call?.roomId
-    const room = office.office?.rooms.find((r) => r.id === roomId && r.type !== 'Private')
+    // Meeting rooms get their own chat while you're inside; the lounge already has the lounge channel.
+    const room = office.office?.rooms.find((r) => r.id === roomId && r.type === 'Meeting')
     return room ? { type: 'Room', target: room.id, channelId: room.id, name: room.name } : null
   }, [office.call, office.office])
 

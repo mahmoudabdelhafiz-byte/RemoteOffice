@@ -49,6 +49,10 @@ Realtime and Connectors use only the ASP.NET Core shared framework, with no data
 - Other people's floors refresh through the `RoomDecorChanged` event.
 - Uploads are checked by their actual file contents (JPG/PNG/WebP, 5 MB) and stored per company. Admins can turn uploads off.
 
+## Coffee time and meetings
+
+`GatheringService` handles *Coffee time* (everyone online, to the lounge) and *Start meeting* (chosen people, to a meeting room). The organizer enters the room first. Each invitee gets `GatheringInvite`, with `AutoJoinSeconds` = 10 if they're free (door open or away) or null if they're in Focus or a call. `GatheringRules` decides this, and busy people are never moved. Joining goes through `JoinGathering`, which checks the invitation and ignores a closed meeting-room door. "Not now" sends `GatheringDeclined` to the organizer. Open invitations live in memory (`GatheringRegistry`) for 15 minutes.
+
 ## Company branding
 
 Each company (tenant) has a name, logo and three colours: brand (buttons, highlights, top bar), walls and floor. `PUT /api/admin/branding` checks them with `BrandingRules`: the floor must keep dark text readable (contrast 7:1) and walls must stand out from the floor (3:1). It then sends `BrandingChanged` to everyone in the company. The browser applies the colours as CSS variables (`--brand`, `--brand-ink`, `--wall`, `--paper`), and hallway and grid shades are mixed from them. Status colours are not brandable.

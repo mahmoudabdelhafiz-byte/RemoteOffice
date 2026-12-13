@@ -136,6 +136,30 @@ export interface DoorKnock {
   queued: boolean
 }
 
+export type GatheringKind = 'Coffee' | 'Meeting'
+
+export interface GatheringInvite {
+  id: string
+  kind: GatheringKind
+  organizerId: string
+  organizerName: string
+  roomId: string
+  roomName: string
+  topic: string | null
+  /** Seconds before joining automatically; null = don't move this person automatically (they're busy). */
+  autoJoinSeconds: number | null
+  expiresAt: string
+}
+
+export interface GatheringStarted {
+  id: string
+  kind: GatheringKind
+  join: CallJoin
+  invited: string[]
+  busy: string[]
+  offline: string[]
+}
+
 export interface DoorBadge {
   userId: string
   text: string
