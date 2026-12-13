@@ -19,6 +19,7 @@ Status against the plan. Done means built and covered by tests or the browser te
 - [x] Knock with reason; Come in / In 5 min / Not now; 60-second ring; queue during Focus, calls and outside work hours
 - [x] LiveKit tokens and call records; call panel
 - [x] Offline knock leaves a direct message
+- [x] Knocker walks to the door on everyone's screen (hallways and side corridors), knocks, steps inside on accept, walks back otherwise; late joiners see people waiting at doors
 
 ## Phase 3: Meeting rooms and chat
 - [x] Walk into meeting rooms and lounge; live occupancy; closed-door meeting rooms; capacity

@@ -23,6 +23,7 @@ public interface IOfficeStore
     Task AddCallAsync(CallSession call, CancellationToken ct = default);
     Task<CallSession?> GetCallAsync(Guid callId, CancellationToken ct = default);
     Task<CallSession?> GetActiveCallByLiveKitRoomAsync(string liveKitRoomName, CancellationToken ct = default);
+    Task<CallSession?> GetActiveCallForUserAsync(Guid userId, CancellationToken ct = default);
     Task AddParticipantAsync(Guid callId, Guid userId, DateTimeOffset at, CancellationToken ct = default);
     /// <summary>Marks the participant as left. Returns the call when it has nobody left in it (and ends it).</summary>
     Task<CallSession?> LeaveCallAsync(Guid callId, Guid userId, DateTimeOffset at, CancellationToken ct = default);

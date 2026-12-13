@@ -34,6 +34,12 @@ public sealed class CallService(
         await store.AddCallAsync(call, ct);
 
         var title = room?.Name ?? $"{host.DisplayName}'s office";
+
+        // The guest steps inside the host's office; everyone sees them in that room until the call ends.
+        if (room is not null)
+            foreach (var changed in occupancy.Enter(room.Id, guest.Id))
+                await hub.Clients.Group(Groups.Tenant(host.TenantId)).RoomOccupancyChanged(new OccupancyDto(changed, occupancy.Occupants(changed)));
+
         foreach (var user in new[] { host, guest })
         {
             await store.AddParticipantAsync(call.Id, user.Id, call.StartedAt, ct);
@@ -90,12 +96,18 @@ public sealed class CallService(
     /// <summary>Used when a user disconnects or joins another call.</summary>
     public async Task LeaveCurrentAsync(Guid userId, CancellationToken ct = default)
     {
-        var roomId = occupancy.RoomOf(userId);
-        if (roomId is null) return;
-        var room = await store.GetRoomAsync(roomId.Value, ct);
-        var call = room is null ? null : await store.GetActiveCallByLiveKitRoomAsync(room.LiveKitRoomName, ct);
-        if (call is not null) await FinishLeaveAsync(userId, call, ct);
-        else occupancy.Leave(userId);
+        var call = await store.GetActiveCallForUserAsync(userId, ct);
+        if (call is not null)
+        {
+            await FinishLeaveAsync(userId, call, ct);
+            return;
+        }
+        if (occupancy.Leave(userId) is { } leftRoom)
+        {
+            var room = await store.GetRoomAsync(leftRoom, ct);
+            if (room is not null)
+                await hub.Clients.Group(Groups.Tenant(room.TenantId)).RoomOccupancyChanged(new OccupancyDto(leftRoom, occupancy.Occupants(leftRoom)));
+        }
     }
 
     private async Task FinishLeaveAsync(Guid userId, CallSession call, CancellationToken ct)

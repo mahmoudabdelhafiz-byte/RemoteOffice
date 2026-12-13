@@ -28,6 +28,12 @@ public record OccupancyDto(Guid RoomId, IReadOnlyList<Guid> UserIds);
 
 public record DoorBadgeDto(Guid UserId, string Text, string? Url);
 
+/// <summary>What everyone on the floor sees of a knock: who is at whose door. The reason stays private.</summary>
+public record DoorKnockDto(Guid KnockId, Guid FromUserId, Guid ToUserId, KnockStatus Status, bool Queued)
+{
+    public static DoorKnockDto From(Knock k) => new(k.Id, k.FromUserId, k.ToUserId, k.Status, k.Queued);
+}
+
 /// <summary>Events the server sends to browsers. Method names are the SignalR event names.</summary>
 public interface IOfficeClient
 {
@@ -40,6 +46,8 @@ public interface IOfficeClient
     Task MessageCreated(MessageDto message);
     Task RoomDecorChanged(Guid roomId, int version);
     Task DoorBadge(DoorBadgeDto badge);
+    /// <summary>Sent to the whole office when a knock starts, waits, or ends, so everyone sees the walk to the door.</summary>
+    Task DoorKnock(DoorKnockDto knock);
 }
 
 public static class Groups

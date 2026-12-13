@@ -116,6 +116,15 @@ export interface Occupancy {
   userIds: string[]
 }
 
+/** A knock as everyone on the floor sees it (no reason). Open while Pending or Snoozed. */
+export interface DoorKnock {
+  knockId: string
+  fromUserId: string
+  toUserId: string
+  status: KnockStatus
+  queued: boolean
+}
+
 export interface DoorBadge {
   userId: string
   text: string

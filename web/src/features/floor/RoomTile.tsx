@@ -24,7 +24,7 @@ export function RoomTile({ room, onKnock, onDecorate }: Props) {
   const badge = owner ? office.badges[owner.id] : undefined
 
   return (
-    <article className={`room room-private status-${status}${mine ? ' is-mine' : ''}`} style={gridStyle}>
+    <article data-room-id={room.id} className={`room room-private status-${status}${mine ? ' is-mine' : ''}`} style={gridStyle}>
       <header className="room-head">
         <h3>{room.name}</h3>
         {owner && <span className="room-time">{localTime(owner)}</span>}
@@ -64,7 +64,7 @@ function SharedRoom({ room, style }: { room: Room; style: React.CSSProperties })
   const seats = Math.min(room.capacity, room.type === 'Lounge' ? 10 : 8)
 
   return (
-    <article className={`room room-${room.type.toLowerCase()}${inside.length ? ' is-busy' : ''}`} style={style}>
+    <article data-room-id={room.id} className={`room room-${room.type.toLowerCase()}${inside.length ? ' is-busy' : ''}`} style={style}>
       <header className="room-head">
         <h3>{room.name}</h3>
         <span className="room-time">{inside.length ? `${inside.length} inside` : 'Empty'}</span>

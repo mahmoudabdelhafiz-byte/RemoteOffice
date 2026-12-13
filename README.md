@@ -7,15 +7,16 @@ A virtual office for remote teams. Everyone has their own room on a shared floor
 ## What it does
 
 - **Doors show status.** An open door means come in, a half-open door means away, and a closed door means focus, in a call, or offline.
+- **Walk over and knock.** When you knock, everyone on the floor sees your avatar leave your office, walk along the hallway and knock at the door. If you're let in you step inside; otherwise you walk back. The reason for the knock stays private between the two of you.
 - **Knock to talk.** Add a short reason ("Quick question about the gate API, 2 min"). The other person answers *Come in*, *In 5 min* or *Not now*. Knocks on someone in Focus, in a call or outside work hours wait and ring once they're free.
 - **Meeting rooms and lounge.** Walk in to join the room's call. Meeting rooms can be closed so people must knock.
 - **Chat.** One lounge channel for everyone, a chat for each room's call, and direct messages.
 - **Decorate your office.** Choose from 35 items: plants, bookshelves whose books open links, frames that show your own photos, furniture, window views that change between day and night with your local time, a name plate, and wall and floor styles.
 - **Unifyri connection.** Share one login with Unifyri, see a person's current tasks when you knock, log calls to projects, show "new task" badges on doors, and keep members in sync. It runs as a separate product connected through APIs and signed webhooks.
 
-| Knock | Decorate |
-| --- | --- |
-| ![Incoming knock](docs/screenshots/knock.png) | ![Decorate your office](docs/screenshots/decorate.png) |
+| Walking over to knock | Incoming knock | Decorate |
+| --- | --- | --- |
+| ![Sara knocking at Omar's door](docs/screenshots/knock-walk.png) | ![Incoming knock](docs/screenshots/knock.png) | ![Decorate your office](docs/screenshots/decorate.png) |
 
 ## Stack
 

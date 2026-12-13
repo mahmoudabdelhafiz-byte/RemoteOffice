@@ -2,7 +2,7 @@ import { HubConnection, HubConnectionBuilder, HubConnectionState, LogLevel } fro
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react'
 import { api, getToken } from '../api/client'
 import type {
-  CallJoin, ChannelType, DoorBadge, Knock, KnockAnswer, Member, Message, Occupancy, Office, Presence, PresenceStatus, Room,
+  CallJoin, ChannelType, DoorBadge, DoorKnock, Knock, KnockAnswer, Member, Message, Occupancy, Office, Presence, PresenceStatus, Room,
 } from '../api/types'
 
 export interface Notice {
@@ -17,6 +17,8 @@ interface State {
   connected: boolean
   presence: Record<string, Presence>
   occupancy: Record<string, string[]>
+  /** Open knocks in the whole office, keyed by knock id: who is standing at whose door. */
+  floorKnocks: Record<string, DoorKnock>
   incoming: Knock[]
   outgoing: Knock | null
   call: CallJoin | null
@@ -31,7 +33,8 @@ type Action =
   | { type: 'office'; office: Office }
   | { type: 'room'; room: Room }
   | { type: 'connected'; value: boolean }
-  | { type: 'state'; presence: Presence[]; occupancy: Occupancy[] }
+  | { type: 'state'; presence: Presence[]; occupancy: Occupancy[]; knocks: DoorKnock[] }
+  | { type: 'doorKnock'; knock: DoorKnock }
   | { type: 'presence'; presence: Presence }
   | { type: 'occupancy'; occupancy: Occupancy }
   | { type: 'knockIn'; knock: Knock }
@@ -58,7 +61,15 @@ function reducer(s: State, a: Action): State {
         ...s,
         presence: Object.fromEntries(a.presence.map((p) => [p.userId, p])),
         occupancy: Object.fromEntries(a.occupancy.map((o) => [o.roomId, o.userIds])),
+        floorKnocks: Object.fromEntries(a.knocks.map((k) => [k.knockId, k])),
       }
+    case 'doorKnock': {
+      const open = a.knock.status === 'Pending' || a.knock.status === 'Snoozed'
+      const next = { ...s.floorKnocks }
+      if (open) next[a.knock.knockId] = a.knock
+      else delete next[a.knock.knockId]
+      return { ...s, floorKnocks: next }
+    }
     case 'presence':
       return { ...s, presence: { ...s.presence, [a.presence.userId]: a.presence } }
     case 'occupancy':
@@ -130,7 +141,7 @@ let noticeId = 0
 
 export function OfficeProvider({ me, children }: { me: Member; children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, {
-    me, office: null, connected: false, presence: {}, occupancy: {}, incoming: [], outgoing: null, call: null,
+    me, office: null, connected: false, presence: {}, occupancy: {}, floorKnocks: {}, incoming: [], outgoing: null, call: null,
     messages: {}, unread: {}, badges: {}, notices: [],
   })
   const hubRef = useRef<HubConnection | null>(null)
@@ -165,6 +176,7 @@ export function OfficeProvider({ me, children }: { me: Member; children: ReactNo
     hub.on('CallReady', (c: CallJoin) => dispatch({ type: 'call', call: c }))
     hub.on('MessageCreated', (m: Message) => dispatch({ type: 'message', message: m, mine: m.senderId === me.id }))
     hub.on('DoorBadge', (b: DoorBadge) => dispatch({ type: 'badge', badge: b }))
+    hub.on('DoorKnock', (k: DoorKnock) => dispatch({ type: 'doorKnock', knock: k }))
     hub.on('RoomDecorChanged', async (roomId: string) => {
       try {
         dispatch({ type: 'room', room: await api.room(roomId) })
@@ -174,8 +186,8 @@ export function OfficeProvider({ me, children }: { me: Member; children: ReactNo
     })
 
     const sync = async () => {
-      const s = await hub.invoke<{ presence: Presence[]; occupancy: Occupancy[] }>('GetState')
-      dispatch({ type: 'state', presence: s.presence, occupancy: s.occupancy })
+      const s = await hub.invoke<{ presence: Presence[]; occupancy: Occupancy[]; knocks: DoorKnock[] }>('GetState')
+      dispatch({ type: 'state', presence: s.presence, occupancy: s.occupancy, knocks: s.knocks })
       dispatch({ type: 'connected', value: true })
     }
     hub.onreconnecting(() => dispatch({ type: 'connected', value: false }))

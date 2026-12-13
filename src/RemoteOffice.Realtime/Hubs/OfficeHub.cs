@@ -42,9 +42,10 @@ public sealed class OfficeHub(
     }
 
     /// <summary>Everything the client needs right after connecting.</summary>
-    public OfficeState GetState() => new(
+    public async Task<OfficeState> GetState() => new(
         presence.Snapshot(TenantId).Select(p => new PresenceDto(p.UserId, p.Status, p.Until)).ToList(),
-        occupancy.All().Select(kv => new OccupancyDto(kv.Key, kv.Value)).ToList());
+        occupancy.All().Select(kv => new OccupancyDto(kv.Key, kv.Value)).ToList(),
+        await knocks.OpenOnFloorAsync(TenantId));
 
     public Task SetStatus(PresenceStatus status, int? minutes) => Guard(async () =>
     {
@@ -99,4 +100,4 @@ public sealed class OfficeHub(
     }
 }
 
-public record OfficeState(IReadOnlyList<PresenceDto> Presence, IReadOnlyList<OccupancyDto> Occupancy);
+public record OfficeState(IReadOnlyList<PresenceDto> Presence, IReadOnlyList<OccupancyDto> Occupancy, IReadOnlyList<DoorKnockDto> Knocks);

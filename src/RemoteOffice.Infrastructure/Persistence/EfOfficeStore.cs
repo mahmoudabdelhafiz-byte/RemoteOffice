@@ -55,6 +55,12 @@ public sealed class EfOfficeStore(AppDbContext db) : IOfficeStore
         db.CallSessions.Include(c => c.Participants)
             .FirstOrDefaultAsync(c => c.LiveKitRoomName == liveKitRoomName && c.EndedAt == null, ct);
 
+    public Task<CallSession?> GetActiveCallForUserAsync(Guid userId, CancellationToken ct = default) =>
+        db.CallSessions.Include(c => c.Participants)
+            .Where(c => c.EndedAt == null && c.Participants.Any(p => p.UserId == userId && p.LeftAt == null))
+            .OrderByDescending(c => c.StartedAt)
+            .FirstOrDefaultAsync(ct);
+
     public async Task AddParticipantAsync(Guid callId, Guid userId, DateTimeOffset at, CancellationToken ct = default)
     {
         var alreadyIn = await db.CallParticipants.AnyAsync(p => p.CallSessionId == callId && p.UserId == userId && p.LeftAt == null, ct);

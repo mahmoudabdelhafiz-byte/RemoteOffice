@@ -36,7 +36,8 @@ Realtime and Connectors use only the ASP.NET Core shared framework, with no data
 2. `KnockPolicy` uses the target's presence and work hours to decide what happens. Available or Away: ring now. Focus, in a call, or outside work hours: wait in a queue. Offline: leave a direct message instead.
 3. A ringing knock reaches the target as `KnockReceived`, with the knocker's current Unifyri tasks attached.
 4. The answer is `AnswerKnock(knockId, Accept | InFiveMinutes | Decline)`. *Accept* creates a `CallSession` and sends each person `CallReady` with their own LiveKit token. *In 5 min* rings again after five minutes.
-5. `OfficeTimersService` runs every five seconds. It expires knocks that rang for 60 seconds, rings queued knocks once the person is free, rings snoozed knocks again, ends Focus when its time is up, and marks idle members Away.
+5. Every change to a knock is also broadcast to the whole office as `DoorKnock` (who, whose door, status, no reason). Browsers use it to draw the knocker walking to the door and waiting there. When the knock is accepted, the guest is added to the host office's occupancy and is drawn inside it. The walking routes along hallways and side corridors are worked out in the browser (`web/src/features/walk`).
+6. `OfficeTimersService` runs every five seconds. It expires knocks that rang for 60 seconds, rings queued knocks once the person is free, rings snoozed knocks again, ends Focus when its time is up, and marks idle members Away.
 
 **Presence**
 - Status comes from live connections (several tabs count as one person) plus the status the person sets.

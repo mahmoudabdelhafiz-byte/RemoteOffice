@@ -35,12 +35,14 @@ public sealed class KnockService(
             case KnockDelivery.Ring:
                 knock.Deliver(now);
                 await store.AddKnockAsync(knock, ct);
+                await ShowOnFloorAsync(knock);
                 await hub.Clients.Group(Groups.User(to.Id)).KnockReceived(await ToDtoAsync(knock, from, to, withContext: true, ct: ct));
                 return await ToDtoAsync(knock, from, to, note: $"Knocking on {to.DisplayName}'s door…", ct: ct);
 
             case KnockDelivery.Queue:
                 knock.Queue();
                 await store.AddKnockAsync(knock, ct);
+                await ShowOnFloorAsync(knock);
                 return await ToDtoAsync(knock, from, to, note: $"{to.DisplayName} is busy. Your knock will ring when they're free.", ct: ct);
 
             default:
@@ -71,6 +73,7 @@ public sealed class KnockService(
             webhooks.Publish("knock.accepted", knock.TenantId, new { knockId = knock.Id, fromUserId = from.Id, toUserId = to.Id, callId = call.CallId });
         }
         await store.UpdateKnockAsync(knock, ct);
+        await ShowOnFloorAsync(knock);
 
         var note = answer switch
         {
@@ -89,6 +92,7 @@ public sealed class KnockService(
         var knock = await store.GetKnockAsync(knockId, ct) ?? throw new DomainException("Knock not found.");
         knock.Cancel(userId);
         await store.UpdateKnockAsync(knock, ct);
+        await ShowOnFloorAsync(knock);
         var dto = await ToDtoAsync(knock, ct: ct);
         await hub.Clients.Group(Groups.User(knock.ToUserId)).KnockClosed(dto);
         await hub.Clients.Group(Groups.User(knock.FromUserId)).KnockClosed(dto);
@@ -111,6 +115,7 @@ public sealed class KnockService(
             {
                 knock.Expire();
                 await store.UpdateKnockAsync(knock, ct);
+                await ShowOnFloorAsync(knock);
                 var dto = await ToDtoAsync(knock, from, to, note: $"No answer from {to.DisplayName}.", ct: ct);
                 await hub.Clients.Group(Groups.User(from.Id)).KnockAnswered(dto);
                 await hub.Clients.Group(Groups.User(to.Id)).KnockClosed(dto);
@@ -124,10 +129,19 @@ public sealed class KnockService(
 
             knock.Deliver(now);
             await store.UpdateKnockAsync(knock, ct);
+            await ShowOnFloorAsync(knock);
             await hub.Clients.Group(Groups.User(to.Id)).KnockReceived(await ToDtoAsync(knock, from, to, withContext: true, ct: ct));
             await hub.Clients.Group(Groups.User(from.Id)).KnockAnswered(await ToDtoAsync(knock, from, to, note: $"Your knock is ringing at {to.DisplayName}'s door now.", ct: ct));
         }
     }
+
+    /// <summary>Everyone in the office sees the knocker walk to the door, wait there, go in, or walk back.</summary>
+    private Task ShowOnFloorAsync(Knock knock) =>
+        hub.Clients.Group(Groups.Tenant(knock.TenantId)).DoorKnock(DoorKnockDto.From(knock));
+
+    /// <summary>Knocks still open in a company, for screens that connect while someone is at a door.</summary>
+    public async Task<IReadOnlyList<DoorKnockDto>> OpenOnFloorAsync(Guid tenantId, CancellationToken ct = default) =>
+        (await store.GetOpenKnocksAsync(ct)).Where(k => k.TenantId == tenantId).Select(DoorKnockDto.From).ToList();
 
     private async Task<KnockDto> ToDtoAsync(Knock knock, User? from = null, User? to = null, bool withContext = false,
         string? note = null, CancellationToken ct = default)

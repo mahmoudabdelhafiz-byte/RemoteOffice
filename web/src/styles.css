@@ -89,10 +89,13 @@ a { color: var(--meeting); }
 
 /* ---------- the floor ---------- */
 .floor {
+  position: relative;
   display: grid;
-  gap: 0;
+  /* rows are separated by hallways (keep in sync with HALLWAY in WalkLayer.tsx) */
+  row-gap: 64px;
+  column-gap: 0;
   align-content: start;
-  padding: 2rem;
+  padding: 2rem 3rem 5.5rem;
   background-color: var(--paper);
   background-image:
     linear-gradient(var(--paper-grid) 1px, transparent 1px),
@@ -105,7 +108,8 @@ a { color: var(--meeting); }
 /* Rooms share walls: each draws a thick outline and overlaps its neighbour by the wall width. */
 .room {
   position: relative;
-  margin: 0 -5px -5px 0;
+  margin: 0 -5px 0 0;
+  z-index: 1;
   border: 5px solid var(--wall);
   background: var(--surface);
   display: flex; flex-direction: column;
@@ -358,3 +362,60 @@ a { color: var(--meeting); }
   .door.is-knocking { animation: none; }
 }
 .call-problem { padding: 1.5rem 1rem; display: grid; gap: 0.4rem; align-content: start; color: #f3d6d3; }
+
+/* ---------- hallways & people walking ---------- */
+.walk-layer { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.hallway {
+  position: absolute; z-index: 0;
+  background: #d9ddd3;
+  border-block: 1px solid #c8cec3;
+}
+.hallway.corridor { border-block: 0; border-inline: 1px solid #c8cec3; }
+
+.walker {
+  position: absolute; left: -17px; top: -17px; z-index: 3;
+  width: 34px; height: 34px;
+  transition: opacity 200ms;
+  will-change: transform;
+}
+.walker.is-hidden { opacity: 0; pointer-events: none; }
+.walker-head {
+  position: absolute; inset: 0; border-radius: 50%; overflow: hidden;
+  display: grid; place-items: center;
+  background: #cdd6cc; color: var(--ink); font-weight: 700; font-size: 12px;
+  border: 2.5px solid var(--wall);
+}
+.walker-head img { width: 100%; height: 100%; object-fit: cover; }
+.walker-shadow {
+  position: absolute; left: 3px; right: 3px; bottom: -6px; height: 8px; border-radius: 50%;
+  background: rgba(31, 42, 51, 0.22);
+}
+.walker-feet { position: absolute; left: 8px; right: 8px; bottom: -7px; display: flex; justify-content: space-between; }
+.walker-feet i { width: 7px; height: 7px; border-radius: 50%; background: var(--wall); }
+.walker.is-walking .walker-head { animation: bob 0.32s ease-in-out infinite alternate; }
+.walker.is-walking .walker-feet i:first-child { animation: step 0.32s ease-in-out infinite alternate; }
+.walker.is-walking .walker-feet i:last-child { animation: step 0.32s ease-in-out infinite alternate-reverse; }
+@keyframes bob { from { transform: translateY(0); } to { transform: translateY(-3px); } }
+@keyframes step { from { transform: translateY(-3px); } to { transform: translateY(2px); } }
+
+.walker.is-knocking .walker-head { animation: rap 1s ease-in-out infinite; }
+@keyframes rap {
+  0%, 55%, 100% { transform: translateY(0); }
+  10%, 30% { transform: translateY(-5px); }
+  20%, 40% { transform: translateY(0); }
+}
+.walker-bubble {
+  position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%);
+  white-space: nowrap; font-size: 0.72rem; font-weight: 700;
+  background: var(--surface); border: 1.5px solid var(--ink); border-radius: 10px; padding: 0.05rem 0.45rem;
+}
+.walker-bubble::after {
+  content: ''; position: absolute; left: 50%; top: 100%; transform: translateX(-50%);
+  border: 5px solid transparent; border-top-color: var(--ink);
+}
+.walker-bubble.is-waiting { border-color: var(--away); color: #7a5410; }
+.walker-bubble.is-waiting::after { border-top-color: var(--away); }
+
+@media (prefers-reduced-motion: reduce) {
+  .walker.is-walking .walker-head, .walker.is-walking .walker-feet i, .walker.is-knocking .walker-head { animation: none; }
+}
