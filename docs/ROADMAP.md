@@ -4,7 +4,8 @@ Status against the plan. Done means built and covered by tests or the browser te
 
 ## Phase 0: Foundation
 - [x] Solution structure (Domain, Realtime, Infrastructure, Connectors, Api, tests) and React app
-- [x] docker-compose with SQL Server, Redis, LiveKit, optional coturn
+- [x] docker-compose with PostgreSQL, Redis, LiveKit, optional coturn
+- [x] PostgreSQL as the default database (SQL Server and SQLite still supported)
 - [x] Sign-in: shared OIDC (config) and development email sign-in
 - [x] CI: build, tests, Docker images
 - [ ] Staging deployment on the VPS

@@ -23,7 +23,7 @@ A virtual office for remote teams. Everyone has their own room on a shared floor
 | Part | Technology |
 | --- | --- |
 | API and live connection | ASP.NET Core 8, SignalR (Redis backplane when scaled out) |
-| Database | SQL Server (production) or SQLite (local development), EF Core 8 |
+| Database | PostgreSQL (default), SQL Server also supported, SQLite for local development; EF Core 8 |
 | Calls | LiveKit (self-hosted, open source) with optional coturn relay |
 | Web | React 19, TypeScript, Vite, LiveKit Components |
 | Sign-in | Shared OpenID Connect provider (e.g. Keycloak); email-only sign-in for development |
@@ -57,6 +57,24 @@ docker compose up livekit
 
 Everything else (presence, knocks, chat, decorating) works without it. If the call server can't be reached, the call panel says so.
 
+### Database
+
+PostgreSQL is the default. Set these two settings (or the matching environment variables):
+
+| Setting | Environment variable | Example |
+| --- | --- | --- |
+| `Database:Provider` | `Database__Provider` | `Postgres` (or `SqlServer`, `Sqlite`) |
+| `ConnectionStrings:Default` | `ConnectionStrings__Default` | `Host=localhost;Database=remoteoffice;Username=office;Password=…` |
+
+To use a PostgreSQL already installed on your server:
+
+```bash
+sudo -u postgres psql -c "CREATE USER office WITH PASSWORD 'choose-a-password';"
+sudo -u postgres psql -c "CREATE DATABASE remoteoffice OWNER office;"
+```
+
+The tables are created automatically the first time the API starts.
+
 ### Everything in Docker
 
 ```bash
@@ -65,7 +83,7 @@ cp .env.example .env      # change the passwords and secrets
 docker compose up --build # http://localhost:8080
 ```
 
-This starts the web app, API, SQL Server, Redis and LiveKit. Add `--profile turn` to also run a TURN relay.
+This starts the web app, API, PostgreSQL, Redis and LiveKit. Add `--profile turn` to also run a TURN relay.
 
 ## Tests
 

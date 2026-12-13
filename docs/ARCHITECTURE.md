@@ -11,7 +11,7 @@ The browser talks to three things. It uses REST for data, SignalR for live event
  │  endpoints · auth · OfficeHub       │──token─▶│ + coturn     │
  └──────┬───────────────┬──────────────┘        └──────────────┘
         │               │ Redis backplane (when scaled out)
-   SQL Server         Redis
+   PostgreSQL         Redis
         ▲
         │ REST /api/v1 (X-Api-Key) + signed webhooks both ways
      Unifyri

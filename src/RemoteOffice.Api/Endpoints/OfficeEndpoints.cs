@@ -114,7 +114,11 @@ public static class OfficeEndpoints
 
         var limit = Math.Clamp(take ?? 50, 1, 200);
         var query = db.ChatMessages.Where(m => m.TenantId == tenantId && m.ChannelType == channel && m.ChannelId == channelId);
-        if (before is { } b) query = query.Where(m => m.CreatedAt < b);
+        if (before is { } b)
+        {
+            var beforeUtc = b.ToUniversalTime();
+            query = query.Where(m => m.CreatedAt < beforeUtc);
+        }
         var messages = await query.OrderByDescending(m => m.CreatedAt).Take(limit).ToListAsync();
         return TypedResults.Ok(messages.Select(ChatService.ToDto).ToList());
     }

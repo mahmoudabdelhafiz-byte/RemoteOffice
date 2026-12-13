@@ -1,4 +1,4 @@
-# Local and single-server setup: web + API + SQL Server + Redis + LiveKit.
+# Local and single-server setup: web + API + PostgreSQL + Redis + LiveKit.
 #   cd deploy && cp .env.example .env && docker compose up --build
 # Then open http://localhost:8080 and sign in with sara@demo.local (demo data).
 name: remote-office
@@ -12,8 +12,8 @@ services:
   api:
     build: { context: .., dockerfile: deploy/api.Dockerfile }
     environment:
-      Database__Provider: SqlServer
-      ConnectionStrings__Default: "Server=sqlserver;Database=RemoteOffice;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True"
+      Database__Provider: Postgres
+      ConnectionStrings__Default: "Host=postgres;Database=remoteoffice;Username=office;Password=${POSTGRES_PASSWORD}"
       ConnectionStrings__Redis: "redis:6379"
       Auth__DevLoginEnabled: ${DEV_LOGIN:-false}
       Auth__DevSigningKey: ${AUTH_DEV_SIGNING_KEY}
@@ -24,19 +24,20 @@ services:
       Cors__Origins__0: http://localhost:8080
     volumes: ["uploads:/app/uploads"]
     depends_on:
-      sqlserver: { condition: service_healthy }
+      postgres: { condition: service_healthy }
       redis: { condition: service_started }
     restart: unless-stopped
 
-  sqlserver:
-    image: mcr.microsoft.com/mssql/server:2022-latest
+  postgres:
+    image: postgres:16-alpine
     environment:
-      ACCEPT_EULA: "Y"
-      MSSQL_SA_PASSWORD: ${SA_PASSWORD}
-    volumes: ["sqldata:/var/opt/mssql"]
+      POSTGRES_DB: remoteoffice
+      POSTGRES_USER: office
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: ["pgdata:/var/lib/postgresql/data"]
     healthcheck:
-      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' || exit 1"]
-      interval: 10s
+      test: ["CMD-SHELL", "pg_isready -U office -d remoteoffice"]
+      interval: 5s
       retries: 12
 
   redis:
@@ -61,5 +62,5 @@ services:
     command: ["-n", "--log-file=stdout", "--listening-port=3478", "--fingerprint", "--lt-cred-mech", "--user=office:${LIVEKIT_API_SECRET}", "--realm=remote-office"]
 
 volumes:
-  sqldata:
+  pgdata:
   uploads:

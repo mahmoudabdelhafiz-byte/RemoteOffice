@@ -129,6 +129,21 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.ContentType).HasMaxLength(50);
         });
 
+        // PostgreSQL stores DateTimeOffset as "timestamp with time zone", which only accepts UTC values.
+        if (Database.ProviderName == "Npgsql.EntityFrameworkCore.PostgreSQL")
+        {
+            foreach (var entity in b.Model.GetEntityTypes())
+            foreach (var property in entity.GetProperties()
+                         .Where(p => p.ClrType == typeof(DateTimeOffset) || p.ClrType == typeof(DateTimeOffset?)))
+            {
+                property.SetValueConverter(property.ClrType == typeof(DateTimeOffset)
+                    ? new Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<DateTimeOffset, DateTimeOffset>(
+                        v => v.ToUniversalTime(), v => v)
+                    : new Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<DateTimeOffset?, DateTimeOffset?>(
+                        v => v.HasValue ? v.Value.ToUniversalTime() : null, v => v));
+            }
+        }
+
         // SQLite can't order or compare DateTimeOffset natively; store as UTC ticks there.
         if (Database.ProviderName == "Microsoft.EntityFrameworkCore.Sqlite")
         {
