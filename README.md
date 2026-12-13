@@ -11,8 +11,11 @@ A virtual office for remote teams. Everyone has their own room on a shared floor
 - **Knock to talk.** Add a short reason ("Quick question about the gate API, 2 min"). The other person answers *Come in*, *In 5 min* or *Not now*. Knocks on someone in Focus, in a call or outside work hours wait and ring once they're free.
 - **Meeting rooms and lounge.** Walk in to join the room's call. Meeting rooms can be closed so people must knock.
 - **Chat.** One lounge channel for everyone, a chat for each room's call, and direct messages.
+- **Your company's look.** Admins set the company name, office name, logo and three colours (brand, walls, floor) under *Company look*, with a live preview and five starting palettes. The logo shows in the top bar, on a sign at the top of the floor, in meeting rooms, on the sign-in page, as the browser tab icon, and as a "Company logo" frame people can hang in their office. Colours are checked so text always stays readable. Door status colours stay the same everywhere so they always mean the same thing.
 - **Decorate your office.** Choose from 35 items: plants, bookshelves whose books open links, frames that show your own photos, furniture, window views that change between day and night with your local time, a name plate, and wall and floor styles.
 - **Unifyri connection.** Share one login with Unifyri, see a person's current tasks when you knock, log calls to projects, show "new task" badges on doors, and keep members in sync. It runs as a separate product connected through APIs and signed webhooks.
+
+![The office in a company's own look](docs/screenshots/branded-floor.png)
 
 | Walking over to knock | Incoming knock | Decorate |
 | --- | --- | --- |
@@ -73,7 +76,12 @@ sudo -u postgres psql -c "CREATE USER office WITH PASSWORD 'choose-a-password';"
 sudo -u postgres psql -c "CREATE DATABASE remoteoffice OWNER office;"
 ```
 
-The tables are created automatically the first time the API starts.
+The tables are created automatically the first time the API starts. On PostgreSQL the API applies database migrations at start-up, so updating to a new version keeps all your data. When you change the data model, add a migration:
+
+```bash
+dotnet tool restore
+dotnet ef migrations add DescribeTheChange -p src/RemoteOffice.Infrastructure -o Persistence/Migrations
+```
 
 ### Everything in Docker
 

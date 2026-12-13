@@ -34,6 +34,7 @@ public static class DecorCatalog
         Item("art-world-map", DecorCategory.WallArt, "World map", SlotType.Wall, ""),
         Item("art-whiteboard", DecorCategory.WallArt, "Whiteboard", SlotType.Wall, "", label: true),
         Item("art-clock", DecorCategory.WallArt, "Wall clock", SlotType.Wall, "black,white,oak"),
+        Item("art-company-logo", DecorCategory.WallArt, "Company logo", SlotType.Wall, "black,white,oak,gold"),
 
         // Furniture
         Item("furniture-desk", DecorCategory.Furniture, "Desk", SlotType.Floor, Woods),

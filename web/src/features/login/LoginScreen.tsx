@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api, setToken } from '../../api/client'
 import type { Member } from '../../api/types'
+import { applyBranding, cachedBranding } from '../branding/theme'
 import { Door } from '../floor/Door'
 
 /**
@@ -11,6 +12,11 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: (me: Member) => void }
   const [email, setEmail] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [brand] = useState(cachedBranding)
+
+  useEffect(() => {
+    if (brand) applyBranding(brand)
+  }, [brand])
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -32,14 +38,15 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: (me: Member) => void }
     <main className="login">
       <form className="login-card" onSubmit={submit}>
         <div className="login-door"><Door status="Available" /></div>
+        {brand?.logoUrl && <img className="login-logo" src={brand.logoUrl} alt={brand.companyName} />}
         <h1>Come in.</h1>
-        <p>Your team's office, with a door for everyone.</p>
+        <p>{brand ? `${brand.companyName} · ${brand.officeName}` : "Your team's office, with a door for everyone."}</p>
         <label className="field">
           <span>Work email</span>
           <input type="email" required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} placeholder="sara@demo.local" />
         </label>
         {error && <p className="form-error" role="alert">{error}</p>}
-        <button className="btn btn-enter" disabled={busy}>{busy ? 'Opening the door…' : 'Enter the office'}</button>
+        <button className="btn btn-primary" disabled={busy}>{busy ? 'Opening the door…' : 'Enter the office'}</button>
       </form>
     </main>
   )

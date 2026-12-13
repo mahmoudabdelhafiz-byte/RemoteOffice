@@ -118,7 +118,8 @@ public static class DecorEndpoints
     {
         var tenantId = http.User.GetTenantId();
         var tenant = await db.Tenants.FirstAsync(t => t.Id == tenantId, ct);
-        if (!tenant.AllowImageUploads) return TypedResults.Forbid();
+        // Admins can always upload (e.g. the company logo), even when member uploads are turned off.
+        if (!tenant.AllowImageUploads && !http.User.IsOfficeAdmin()) return TypedResults.Forbid();
         if (file.Length == 0 || file.Length > storage.MaxBytes)
             return TypedResults.BadRequest($"Images must be under {storage.MaxBytes / (1024 * 1024)} MB.");
         if (!ImageTypes.TryGetValue(file.ContentType, out var type))
@@ -148,6 +149,9 @@ public static class DecorEndpoints
         if (asset.OwnerUserId != http.User.GetUserId() && !http.User.IsOfficeAdmin()) return TypedResults.Forbid();
 
         asset.Removed = true;
+        var tenant = await db.Tenants.FirstAsync(t => t.Id == tenantId);
+        var logoRemoved = tenant.LogoAssetId == id;
+        if (logoRemoved) tenant.LogoAssetId = null;
         var placements = await db.RoomDecor.Where(d => d.AssetId == id).ToListAsync();
         foreach (var p in placements) p.AssetId = null;
         var roomIds = placements.Select(p => p.RoomId).Distinct().ToList();
@@ -158,6 +162,11 @@ public static class DecorEndpoints
 
         foreach (var r in rooms)
             await hub.Clients.Group(Groups.Tenant(tenantId)).RoomDecorChanged(r.Id, r.DecorVersion);
+        if (logoRemoved)
+        {
+            var office = await db.Offices.FirstAsync(o => o.TenantId == tenantId);
+            await hub.Clients.Group(Groups.Tenant(tenantId)).BrandingChanged(await OfficeEndpoints.BrandingOf(db, tenant, office));
+        }
         return TypedResults.NoContent();
     }
 

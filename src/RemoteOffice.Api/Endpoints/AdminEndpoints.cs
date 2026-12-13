@@ -1,5 +1,8 @@
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.SignalR;
+using RemoteOffice.Domain.Rules;
+using RemoteOffice.Realtime.Hubs;
 using Microsoft.EntityFrameworkCore;
 using RemoteOffice.Api.Auth;
 using RemoteOffice.Domain.Entities;
@@ -20,12 +23,17 @@ public record CreatedWebhookDto(Guid Id, string Url, string Events, string Secre
 
 public record UpdateRoomRequest(string? Name, bool? DoorClosed, int? Capacity);
 
+/// <param name="LogoAssetId">An image uploaded with POST /api/assets, or null to remove the logo.</param>
+public record BrandingRequest(string CompanyName, string OfficeName, Guid? LogoAssetId, string PrimaryColor, string WallColor,
+    string BackgroundColor);
+
 public static class AdminEndpoints
 {
     public static void MapAdminEndpoints(this IEndpointRouteBuilder app)
     {
         var admin = app.MapGroup("/api/admin").RequireAuthorization(AuthPolicies.Admin);
         admin.MapPut("/settings", UpdateSettings);
+        admin.MapPut("/branding", UpdateBranding);
         admin.MapPatch("/rooms/{roomId:guid}", UpdateRoom);
         admin.MapPost("/api-clients", CreateApiClient);
         admin.MapPost("/webhooks", CreateWebhook);
@@ -37,6 +45,37 @@ public static class AdminEndpoints
         tenant.AllowImageUploads = request.AllowImageUploads;
         await db.SaveChangesAsync();
         return TypedResults.NoContent();
+    }
+
+    /// <summary>Company name, office name, logo and colours. Everyone's screen updates straight away.</summary>
+    private static async Task<Results<Ok<BrandingDto>, ValidationProblem>> UpdateBranding(BrandingRequest request, HttpContext http,
+        AppDbContext db, IHubContext<OfficeHub, IOfficeClient> hub)
+    {
+        var tenantId = http.User.GetTenantId();
+        var primary = request.PrimaryColor?.Trim().ToLowerInvariant() ?? "";
+        var walls = request.WallColor?.Trim().ToLowerInvariant() ?? "";
+        var background = request.BackgroundColor?.Trim().ToLowerInvariant() ?? "";
+
+        var errors = BrandingRules.Validate(request.CompanyName ?? "", request.OfficeName ?? "", primary, walls, background).ToList();
+        if (request.LogoAssetId is { } logoId &&
+            !await db.Assets.AnyAsync(a => a.Id == logoId && a.TenantId == tenantId && !a.Removed))
+            errors.Add("The logo image no longer exists. Upload it again.");
+        if (errors.Count > 0)
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["branding"] = errors.ToArray() });
+
+        var tenant = await db.Tenants.FirstAsync(t => t.Id == tenantId);
+        var office = await db.Offices.FirstAsync(o => o.TenantId == tenantId);
+        tenant.Name = request.CompanyName!.Trim();
+        office.Name = request.OfficeName!.Trim();
+        tenant.LogoAssetId = request.LogoAssetId;
+        tenant.PrimaryColor = primary;
+        tenant.WallColor = walls;
+        tenant.BackgroundColor = background;
+        await db.SaveChangesAsync();
+
+        var branding = await OfficeEndpoints.BrandingOf(db, tenant, office);
+        await hub.Clients.Group(Groups.Tenant(tenantId)).BrandingChanged(branding);
+        return TypedResults.Ok(branding);
     }
 
     private static async Task<Results<NoContent, NotFound, BadRequest<string>>> UpdateRoom(Guid roomId, UpdateRoomRequest request,

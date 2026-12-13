@@ -27,6 +27,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         {
             e.Property(x => x.Name).HasMaxLength(200);
             e.Property(x => x.Plan).HasMaxLength(50);
+            e.Property(x => x.PrimaryColor).HasMaxLength(7);
+            e.Property(x => x.WallColor).HasMaxLength(7);
+            e.Property(x => x.BackgroundColor).HasMaxLength(7);
         });
 
         b.Entity<User>(e =>

@@ -2,6 +2,8 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { api, getToken, setToken } from './api/client'
 import type { Member, Room } from './api/types'
 import { ChatPanel } from './features/chat/ChatPanel'
+import { BrandingDialog } from './features/branding/BrandingDialog'
+import { applyBranding } from './features/branding/theme'
 import { DecorEditor } from './features/decor/DecorEditor'
 import { FloorPlan } from './features/floor/FloorPlan'
 import { KnockDialog } from './features/knock/KnockDialog'
@@ -36,15 +38,27 @@ function OfficeScreen({ onSignOut }: { onSignOut: () => void }) {
   const office = useOffice()
   const [knockTarget, setKnockTarget] = useState<string | null>(null)
   const [decorating, setDecorating] = useState<Room | null>(null)
+  const [branding, setBranding] = useState(false)
+  const brand = office.office?.branding
+
+  useEffect(() => {
+    if (brand) applyBranding(brand)
+  }, [brand])
 
   return (
     <div className={`app${office.call ? ' has-call' : ''}`}>
       <header className="topbar">
         <div className="brand">
-          <span className="brand-mark" aria-hidden="true" />
-          <span>{office.office?.name ?? 'Office'}</span>
+          {brand?.logoUrl ? <img className="brand-logo" src={brand.logoUrl} alt="" /> : <span className="brand-mark" aria-hidden="true" />}
+          <span className="brand-names">
+            <strong>{brand?.companyName ?? 'Office'}</strong>
+            {brand && <span>{brand.officeName}</span>}
+          </span>
           {!office.connected && <span className="offline-pill">Reconnecting…</span>}
         </div>
+        {office.me.isAdmin && office.office && (
+          <button className="btn btn-quiet" onClick={() => setBranding(true)}>Company look</button>
+        )}
         <StatusMenu />
         <button className="btn btn-quiet" onClick={onSignOut}>Sign out</button>
       </header>
@@ -62,6 +76,7 @@ function OfficeScreen({ onSignOut }: { onSignOut: () => void }) {
       <KnockTray />
       {knockTarget && <KnockDialog userId={knockTarget} onClose={() => setKnockTarget(null)} />}
       {decorating && <DecorEditor room={decorating} onClose={() => setDecorating(null)} />}
+      {branding && <BrandingDialog onClose={() => setBranding(false)} />}
     </div>
   )
 }

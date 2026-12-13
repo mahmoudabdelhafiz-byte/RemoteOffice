@@ -52,11 +52,22 @@ export interface Room {
   decor: DecorPlacement[]
 }
 
+export interface Branding {
+  companyName: string
+  officeName: string
+  logoAssetId: string | null
+  logoUrl: string | null
+  primaryColor: string
+  wallColor: string
+  backgroundColor: string
+}
+
 export interface Office {
   id: string
   name: string
   columns: number
   allowImageUploads: boolean
+  branding: Branding
   rooms: Room[]
   members: Member[]
 }

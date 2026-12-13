@@ -1,4 +1,4 @@
-import type { CatalogItem, ChannelType, DecorPlacement, Member, Message, Office, Room, Theme, WorkTask } from './types'
+import type { Branding, CatalogItem, ChannelType, DecorPlacement, Member, Message, Office, Room, Theme, WorkTask } from './types'
 
 const TOKEN_KEY = 'remote-office.token'
 
@@ -65,6 +65,8 @@ export const api = {
   room: (roomId: string) => request<Room>(`/api/rooms/${roomId}/decor`),
   saveDecor: (roomId: string, theme: Theme, items: DecorPlacement[]) =>
     request<Room>(`/api/rooms/${roomId}/decor`, { method: 'PUT', body: JSON.stringify({ theme, items }) }),
+  saveBranding: (b: Omit<Branding, 'logoUrl'>) =>
+    request<Branding>('/api/admin/branding', { method: 'PUT', body: JSON.stringify(b) }),
   uploadImage: (file: File) => {
     const form = new FormData()
     form.append('file', file)

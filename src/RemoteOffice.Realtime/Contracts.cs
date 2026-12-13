@@ -28,6 +28,9 @@ public record OccupancyDto(Guid RoomId, IReadOnlyList<Guid> UserIds);
 
 public record DoorBadgeDto(Guid UserId, string Text, string? Url);
 
+public record BrandingDto(string CompanyName, string OfficeName, Guid? LogoAssetId, string? LogoUrl, string PrimaryColor, string WallColor,
+    string BackgroundColor);
+
 /// <summary>What everyone on the floor sees of a knock: who is at whose door. The reason stays private.</summary>
 public record DoorKnockDto(Guid KnockId, Guid FromUserId, Guid ToUserId, KnockStatus Status, bool Queued)
 {
@@ -48,6 +51,8 @@ public interface IOfficeClient
     Task DoorBadge(DoorBadgeDto badge);
     /// <summary>Sent to the whole office when a knock starts, waits, or ends, so everyone sees the walk to the door.</summary>
     Task DoorKnock(DoorKnockDto knock);
+    /// <summary>The company changed its name, logo or colours.</summary>
+    Task BrandingChanged(BrandingDto branding);
 }
 
 public static class Groups

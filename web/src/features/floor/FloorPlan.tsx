@@ -12,6 +12,13 @@ export function FloorPlan({ onKnock, onDecorate }: { onKnock: (userId: string) =
 
   return (
     <section ref={setFloorEl} className="floor" aria-label={`${office.name} floor plan`} style={{ gridTemplateColumns: `repeat(${office.columns}, minmax(0, 1fr))` }}>
+      <div className="floor-sign">
+        {office.branding.logoUrl && <img src={office.branding.logoUrl} alt="" />}
+        <div>
+          <strong>{office.branding.companyName}</strong>
+          <span>{office.branding.officeName}</span>
+        </div>
+      </div>
       {office.rooms.map((room) => (
         <RoomTile key={room.id} room={room} onKnock={onKnock} onDecorate={onDecorate} />
       ))}

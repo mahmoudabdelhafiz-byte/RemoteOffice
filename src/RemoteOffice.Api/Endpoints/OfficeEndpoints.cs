@@ -21,7 +21,8 @@ public record ThemeDto(string WallColor, string? Wallpaper, string FloorType);
 public record RoomDto(Guid Id, RoomType Type, string Name, Guid? OwnerUserId, int Capacity, int X, int Y, int Width, int Height,
     bool DoorClosed, int DecorVersion, ThemeDto Theme, IReadOnlyList<DecorPlacementDto> Decor);
 
-public record OfficeDto(Guid Id, string Name, int Columns, bool AllowImageUploads, IReadOnlyList<RoomDto> Rooms, IReadOnlyList<MemberDto> Members);
+public record OfficeDto(Guid Id, string Name, int Columns, bool AllowImageUploads, BrandingDto Branding, IReadOnlyList<RoomDto> Rooms,
+    IReadOnlyList<MemberDto> Members);
 
 public record LoginRequest(string Email);
 
@@ -74,7 +75,8 @@ public static class OfficeEndpoints
             .Select(r => ToRoom(r, themes.GetValueOrDefault(r.Id), decor.GetValueOrDefault(r.Id) ?? []))
             .ToList();
 
-        return TypedResults.Ok(new OfficeDto(office.Id, office.Name, office.Columns, tenant.AllowImageUploads, rooms,
+        var branding = await BrandingOf(db, tenant, office);
+        return TypedResults.Ok(new OfficeDto(office.Id, office.Name, office.Columns, tenant.AllowImageUploads, branding, rooms,
             members.Select(ToMember).ToList()));
     }
 
@@ -121,6 +123,14 @@ public static class OfficeEndpoints
         }
         var messages = await query.OrderByDescending(m => m.CreatedAt).Take(limit).ToListAsync();
         return TypedResults.Ok(messages.Select(ChatService.ToDto).ToList());
+    }
+
+    public static async Task<BrandingDto> BrandingOf(AppDbContext db, Tenant tenant, Office office)
+    {
+        var logoUrl = tenant.LogoAssetId is { } logoId
+            ? await db.Assets.Where(a => a.Id == logoId && !a.Removed).Select(a => a.Url).FirstOrDefaultAsync()
+            : null;
+        return new BrandingDto(tenant.Name, office.Name, logoUrl is null ? null : tenant.LogoAssetId, logoUrl, tenant.PrimaryColor, tenant.WallColor, tenant.BackgroundColor);
     }
 
     public static MemberDto ToMember(User u) => new(u.Id, u.DisplayName, u.Email, u.Title, u.AvatarUrl, u.TimeZone, u.IsAdmin,

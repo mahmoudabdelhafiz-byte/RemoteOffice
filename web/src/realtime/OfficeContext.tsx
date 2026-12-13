@@ -2,7 +2,7 @@ import { HubConnection, HubConnectionBuilder, HubConnectionState, LogLevel } fro
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react'
 import { api, getToken } from '../api/client'
 import type {
-  CallJoin, ChannelType, DoorBadge, DoorKnock, Knock, KnockAnswer, Member, Message, Occupancy, Office, Presence, PresenceStatus, Room,
+  Branding, CallJoin, ChannelType, DoorBadge, DoorKnock, Knock, KnockAnswer, Member, Message, Occupancy, Office, Presence, PresenceStatus, Room,
 } from '../api/types'
 
 export interface Notice {
@@ -32,6 +32,7 @@ interface State {
 type Action =
   | { type: 'office'; office: Office }
   | { type: 'room'; room: Room }
+  | { type: 'branding'; branding: Branding }
   | { type: 'connected'; value: boolean }
   | { type: 'state'; presence: Presence[]; occupancy: Occupancy[]; knocks: DoorKnock[] }
   | { type: 'doorKnock'; knock: DoorKnock }
@@ -52,6 +53,8 @@ function reducer(s: State, a: Action): State {
   switch (a.type) {
     case 'office':
       return { ...s, office: a.office }
+    case 'branding':
+      return s.office ? { ...s, office: { ...s.office, name: a.branding.officeName, branding: a.branding } } : s
     case 'room':
       return s.office ? { ...s, office: { ...s.office, rooms: s.office.rooms.map((r) => (r.id === a.room.id ? a.room : r)) } } : s
     case 'connected':
@@ -125,6 +128,7 @@ interface OfficeApi extends State {
   loadHistory: (channel: ChannelType, channelId: string, target?: string) => Promise<void>
   markRead: (channelId: string) => void
   roomUpdated: (room: Room) => void
+  brandingUpdated: (branding: Branding) => void
   notify: (text: string, tone?: Notice['tone']) => void
   dismiss: (id: number) => void
 }
@@ -177,6 +181,7 @@ export function OfficeProvider({ me, children }: { me: Member; children: ReactNo
     hub.on('MessageCreated', (m: Message) => dispatch({ type: 'message', message: m, mine: m.senderId === me.id }))
     hub.on('DoorBadge', (b: DoorBadge) => dispatch({ type: 'badge', badge: b }))
     hub.on('DoorKnock', (k: DoorKnock) => dispatch({ type: 'doorKnock', knock: k }))
+    hub.on('BrandingChanged', (b: Branding) => dispatch({ type: 'branding', branding: b }))
     hub.on('RoomDecorChanged', async (roomId: string) => {
       try {
         dispatch({ type: 'room', room: await api.room(roomId) })
@@ -285,6 +290,7 @@ export function OfficeProvider({ me, children }: { me: Member; children: ReactNo
       },
       markRead: (channelId) => dispatch({ type: 'read', channelId }),
       roomUpdated: (room) => dispatch({ type: 'room', room }),
+      brandingUpdated: (branding) => dispatch({ type: 'branding', branding }),
       notify,
       dismiss: (id) => dispatch({ type: 'dismiss', id }),
     }

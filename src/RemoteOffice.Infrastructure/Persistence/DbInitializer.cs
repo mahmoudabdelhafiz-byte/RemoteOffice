@@ -9,8 +9,12 @@ public static class DbInitializer
     /// <summary>Creates the schema, keeps the global decor catalog up to date, and optionally adds a demo office.</summary>
     public static async Task InitializeAsync(AppDbContext db, bool seedDemo, ILogger logger, CancellationToken ct = default)
     {
-        // v1 uses EnsureCreated. Switch to EF migrations before the first production release (see docs/ROADMAP.md).
-        await db.Database.EnsureCreatedAsync(ct);
+        // PostgreSQL (production) uses migrations so updates never lose data.
+        // SQLite (local development) and SQL Server create the schema directly.
+        if (db.Database.ProviderName == "Npgsql.EntityFrameworkCore.PostgreSQL")
+            await db.Database.MigrateAsync(ct);
+        else
+            await db.Database.EnsureCreatedAsync(ct);
         await SyncCatalogAsync(db, ct);
 
         if (seedDemo && !await db.Tenants.AnyAsync(ct))

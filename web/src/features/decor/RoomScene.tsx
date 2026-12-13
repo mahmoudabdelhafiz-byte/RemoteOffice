@@ -40,9 +40,11 @@ interface Props {
   selected?: { slotType: SlotType; slotIndex: number } | null
   onSelectSlot?: (slotType: SlotType, slotIndex: number) => void
   title: string
+  /** The company logo, for the "Company logo" wall frame. */
+  logoUrl?: string | null
 }
 
-export function RoomScene({ theme, decor, night, editable, selected, onSelectSlot, title }: Props) {
+export function RoomScene({ theme, decor, night, editable, selected, onSelectSlot, title, logoUrl }: Props) {
   const floor = FLOORS[theme.floorType] ?? FLOORS.wood
   const bySlot = new Map(decor.map((d) => [`${d.slotType}:${d.slotIndex}`, d]))
   const order: SlotType[] = ['Window', 'Wall', 'Floor', 'Desk']
@@ -75,7 +77,7 @@ export function RoomScene({ theme, decor, night, editable, selected, onSelectSlo
           const sprite = item && (
             <svg x={box.x} y={box.y} width={w} height={box.size} viewBox={`0 0 ${slotType === 'Window' ? 80 : 40} 40`} overflow="visible">
               <g transform={item.rotation ? `rotate(${item.rotation} ${slotType === 'Window' ? 40 : 20} 20)` : undefined}>
-                <DecorSpriteContent item={item} night={night} />
+                <DecorSpriteContent item={item} night={night} logoUrl={logoUrl} />
               </g>
               {(item.label || item.linkUrl) && <title>{item.label ?? item.linkUrl}</title>}
             </svg>
@@ -119,6 +121,6 @@ export function RoomScene({ theme, decor, night, editable, selected, onSelectSlo
   )
 }
 
-function DecorSpriteContent({ item, night }: { item: DecorPlacement; night?: boolean }) {
-  return <SpriteShapes itemKey={item.itemKey} variant={item.variant} imageUrl={item.imageUrl} label={item.label} night={night} />
+function DecorSpriteContent({ item, night, logoUrl }: { item: DecorPlacement; night?: boolean; logoUrl?: string | null }) {
+  return <SpriteShapes itemKey={item.itemKey} variant={item.variant} imageUrl={item.imageUrl} label={item.label} night={night} logoUrl={logoUrl} />
 }

@@ -9,7 +9,7 @@ Status against the plan. Done means built and covered by tests or the browser te
 - [x] Sign-in: shared OIDC (config) and development email sign-in
 - [x] CI: build, tests, Docker images
 - [ ] Staging deployment on the VPS
-- [ ] EF Core migrations instead of `EnsureCreated`
+- [x] EF Core migrations for PostgreSQL (applied at start-up)
 
 ## Phase 1: Office and presence
 - [x] Floor plan from room grid positions; doors show status
@@ -34,6 +34,12 @@ Status against the plan. Done means built and covered by tests or the browser te
 - [x] Day/night window by the owner's local time; live updates to everyone
 - [ ] Image resizing and thumbnails (ImageSharp)
 - [ ] Admin screens: enable/disable items per company, company-branded items
+
+## Company branding
+- [x] Company name, office name, logo and brand/wall/floor colours, set by admins with a live preview and palettes
+- [x] Applied everywhere: top bar, floor sign, meeting rooms, sign-in page, tab title and icon, "Company logo" wall frame
+- [x] Readability checks on colours (server and browser); status colours stay fixed
+- [ ] Per-company sign-in address (e.g. company.office.example.com) so the sign-in page shows the right brand on a new device
 
 ## Phase 5: Unifyri integration
 - [x] Public API v1 with API keys; presence by external id; knocks from Unifyri; call history by project

@@ -24,6 +24,8 @@ export interface SpriteProps {
   imageUrl?: string | null
   label?: string | null
   night?: boolean
+  /** The company logo, used by the "Company logo" frame. */
+  logoUrl?: string | null
 }
 
 type Sprite = (p: SpriteProps) => ReactElement
@@ -112,6 +114,17 @@ const SPRITES: Record<string, Sprite> = {
   'art-poster': ({ variant, imageUrl }) => <Frame border={c(variant, COLORS.black)} imageUrl={imageUrl} x={9} y={2} w={22} h={32} />,
   'art-certificate': ({ variant, imageUrl }) => (
     <Frame border={c(variant, COLORS.gold)} imageUrl={imageUrl} x={6} y={8} w={28} h={20} placeholder="#f7f1dc" />
+  ),
+  'art-company-logo': ({ variant, logoUrl }) => (
+    <>
+      <rect x="4" y="6" width="32" height="24" fill={c(variant, COLORS.black)} />
+      <rect x="6" y="8" width="28" height="20" fill="#fbfbf8" />
+      {logoUrl ? (
+        <image href={logoUrl} x="8" y="10" width="24" height="16" preserveAspectRatio="xMidYMid meet" />
+      ) : (
+        <path d="M12 23V13h16v10h-5M17 23l5-5" fill="none" stroke={ink} strokeWidth="2" />
+      )}
+    </>
   ),
   'art-world-map': () => (
     <>

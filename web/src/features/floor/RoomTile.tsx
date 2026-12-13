@@ -13,7 +13,8 @@ interface Props {
 
 export function RoomTile({ room, onKnock, onDecorate }: Props) {
   const office = useOffice()
-  const gridStyle = { gridColumn: `${room.x + 1} / span ${room.width}`, gridRow: `${room.y + 1} / span ${room.height}` }
+  // Row 1 of the floor grid holds the company sign, so rooms start on row 2.
+  const gridStyle = { gridColumn: `${room.x + 1} / span ${room.width}`, gridRow: `${room.y + 2} / span ${room.height}` }
 
   if (room.type !== 'Private') return <SharedRoom room={room} style={gridStyle} />
 
@@ -30,7 +31,7 @@ export function RoomTile({ room, onKnock, onDecorate }: Props) {
         {owner && <span className="room-time">{localTime(owner)}</span>}
       </header>
 
-      <RoomScene theme={room.theme} decor={room.decor} night={isNight(owner)} title={`${room.name}, decorated`} />
+      <RoomScene theme={room.theme} decor={room.decor} night={isNight(owner)} logoUrl={office.office?.branding.logoUrl} title={`${room.name}, decorated`} />
 
       <footer className="room-foot">
         <div className="occupant">
@@ -66,7 +67,10 @@ function SharedRoom({ room, style }: { room: Room; style: React.CSSProperties })
   return (
     <article data-room-id={room.id} className={`room room-${room.type.toLowerCase()}${inside.length ? ' is-busy' : ''}`} style={style}>
       <header className="room-head">
-        <h3>{room.name}</h3>
+        <h3>
+          {office.office?.branding.logoUrl && <img className="room-logo" src={office.office.branding.logoUrl} alt="" />}
+          {room.name}
+        </h3>
         <span className="room-time">{inside.length ? `${inside.length} inside` : 'Empty'}</span>
       </header>
 

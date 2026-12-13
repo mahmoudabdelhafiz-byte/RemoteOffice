@@ -162,3 +162,31 @@ public class RoomOccupancyTests
         Assert.Null(occupancy.RoomOf(user));
     }
 }
+
+public class BrandingRulesTests
+{
+    [Fact]
+    public void Default_look_is_valid() =>
+        Assert.Empty(BrandingRules.Validate("Demo Company", "Head office", "#1f2a33", "#26333d", "#e5e9e1"));
+
+    [Fact]
+    public void Dark_background_is_rejected_because_text_would_not_read() =>
+        Assert.Contains(BrandingRules.Validate("Co", "Office", "#1f2a33", "#000000", "#333333"), e => e.Contains("Background"));
+
+    [Fact]
+    public void Walls_must_stand_out_from_the_background() =>
+        Assert.Contains(BrandingRules.Validate("Co", "Office", "#1f2a33", "#dfe3dc", "#e5e9e1"), e => e.Contains("Wall"));
+
+    [Fact]
+    public void Names_and_hex_colours_are_required()
+    {
+        var errors = BrandingRules.Validate(" ", new string('x', 81), "blue", "#26333d", "#e5e9e1");
+        Assert.Equal(3, errors.Count);
+    }
+
+    [Theory]
+    [InlineData("#1d4e89", "#ffffff")]
+    [InlineData("#f6c453", "#111111")]
+    public void Picks_readable_text_on_brand_colour(string brand, string expected) =>
+        Assert.Equal(expected, BrandingRules.TextOn(brand));
+}

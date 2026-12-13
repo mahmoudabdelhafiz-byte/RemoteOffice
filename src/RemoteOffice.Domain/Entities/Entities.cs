@@ -8,6 +8,15 @@ public class Tenant
     public string Plan { get; set; } = "standard";
     public ConnectorType ConnectorType { get; set; } = ConnectorType.None;
     public bool AllowImageUploads { get; set; } = true;
+
+    // Branding: shown across the whole office.
+    public Guid? LogoAssetId { get; set; }
+    /// <summary>Buttons, highlights and the top bar accent.</summary>
+    public string PrimaryColor { get; set; } = "#1f2a33";
+    /// <summary>Room walls on the floor plan.</summary>
+    public string WallColor { get; set; } = "#26333d";
+    /// <summary>Floor plan paper and hallways.</summary>
+    public string BackgroundColor { get; set; } = "#e5e9e1";
 }
 
 public class User

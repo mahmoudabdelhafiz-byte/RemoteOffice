@@ -49,6 +49,14 @@ Realtime and Connectors use only the ASP.NET Core shared framework, with no data
 - Other people's floors refresh through the `RoomDecorChanged` event.
 - Uploads are checked by their actual file contents (JPG/PNG/WebP, 5 MB) and stored per company. Admins can turn uploads off.
 
+## Company branding
+
+Each company (tenant) has a name, logo and three colours: brand (buttons, highlights, top bar), walls and floor. `PUT /api/admin/branding` checks them with `BrandingRules`: the floor must keep dark text readable (contrast 7:1) and walls must stand out from the floor (3:1). It then sends `BrandingChanged` to everyone in the company. The browser applies the colours as CSS variables (`--brand`, `--brand-ink`, `--wall`, `--paper`), and hallway and grid shades are mixed from them. Status colours are not brandable.
+
+## Database
+
+PostgreSQL is the default and uses EF Core migrations (`src/RemoteOffice.Infrastructure/Persistence/Migrations`), applied at start-up. SQLite (local development) and SQL Server create the schema directly.
+
 ## Sign-in
 
 | Mode | When | How |

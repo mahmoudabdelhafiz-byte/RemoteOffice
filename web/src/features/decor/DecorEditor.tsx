@@ -109,6 +109,7 @@ export function DecorEditor({ room, onClose }: { room: Room; onClose: () => void
             editable
             selected={slot}
             onSelectSlot={(slotType, slotIndex) => setSlot({ slotType, slotIndex })}
+            logoUrl={office.office?.branding.logoUrl}
             title="Room preview"
           />
           <fieldset className="theme-row">
@@ -178,7 +179,7 @@ export function DecorEditor({ room, onClose }: { room: Room; onClose: () => void
                     <div className="catalog-grid">
                       {list.map((item) => (
                         <button key={item.key} type="button" className={`catalog-item${placed?.itemKey === item.key ? ' is-on' : ''}`} onClick={() => place(item)}>
-                          <DecorSprite itemKey={item.key} variant={item.variants[0]} size={item.slotType === 'Window' ? 28 : 40} />
+                          <DecorSprite itemKey={item.key} variant={item.variants[0]} logoUrl={office.office?.branding.logoUrl} size={item.slotType === 'Window' ? 28 : 40} />
                           <span>{item.name}</span>
                         </button>
                       ))}
