@@ -17,12 +17,12 @@ public class AuthOptions
 
     /// <summary>OIDC issuer shared with Unifyri (e.g. a Keycloak realm URL). Empty = development tokens only.</summary>
     public string Authority { get; set; } = "";
-    public string Audience { get; set; } = "remote-office";
+    public string Audience { get; set; } = "unifyri-office";
     /// <summary>Allows POST /api/auth/dev-login (email only, no password). Never enable in production.</summary>
     public bool DevLoginEnabled { get; set; }
     /// <summary>HS256 key for development tokens. At least 32 characters.</summary>
     public string DevSigningKey { get; set; } = "";
-    public string DevIssuer { get; set; } = "remote-office-dev";
+    public string DevIssuer { get; set; } = "unifyri-office-dev";
 }
 
 public static class AuthPolicies

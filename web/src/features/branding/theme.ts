@@ -1,9 +1,9 @@
 import type { Branding } from '../../api/types'
 
-const CACHE_KEY = 'remote-office.branding'
+const CACHE_KEY = 'unifyri-office.branding'
 
 export const DEFAULT_BRANDING: Branding = {
-  companyName: 'Remote Office',
+  companyName: 'Unifyri Office',
   officeName: 'Office',
   logoAssetId: null,
   logoUrl: null,

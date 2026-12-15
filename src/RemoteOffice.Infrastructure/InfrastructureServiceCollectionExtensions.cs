@@ -18,7 +18,7 @@ public static class InfrastructureServiceCollectionExtensions
         var connection = config.GetConnectionString("Default");
         if (string.IsNullOrWhiteSpace(connection))
         {
-            connection = provider == "sqlite" ? "Data Source=remoteoffice.db" : throw new InvalidOperationException("ConnectionStrings:Default is missing.");
+            connection = provider == "sqlite" ? "Data Source=unifyri-office.db" : throw new InvalidOperationException("ConnectionStrings:Default is missing.");
         }
 
         services.AddDbContext<AppDbContext>(options =>

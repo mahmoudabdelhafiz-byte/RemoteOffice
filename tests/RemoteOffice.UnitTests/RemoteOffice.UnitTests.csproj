@@ -15,5 +15,6 @@
     <ProjectReference Include="..\..\src\RemoteOffice.Domain\RemoteOffice.Domain.csproj" />
     <ProjectReference Include="..\..\src\RemoteOffice.Realtime\RemoteOffice.Realtime.csproj" />
     <ProjectReference Include="..\..\src\RemoteOffice.Connectors\RemoteOffice.Connectors.csproj" />
+    <ProjectReference Include="..\..\src\RemoteOffice.Api\RemoteOffice.Api.csproj" />
   </ItemGroup>
 </Project>

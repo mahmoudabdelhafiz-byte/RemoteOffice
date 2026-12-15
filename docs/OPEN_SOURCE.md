@@ -20,7 +20,7 @@ Researched December 2026. Check each licence before copying code. AGPL projects 
 | [SkyOffice](https://github.com/kevinshen56714/SkyOffice) | MIT | Gather-style office (Phaser + Colyseus). Ideas for a walkable map later. Its pixel art is by LimeZu and is licensed separately. |
 | [Meetropolis](https://github.com/lass-machen/meetropolis) | AGPL-3.0 / MIT parts | Self-hosted office with LiveKit + Colyseus + Prisma. Good reference for deployment and spatial audio. Learn from it; don't copy AGPL code. |
 | [WorkAdventure](https://github.com/workadventure/workadventure) | AGPL-3.0 (with Commons Clause per some listings) | The best-known open-source virtual office. Study its map editor and "bubble" conversations. Don't copy code. |
-| [Huly](https://github.com/hcengineering/platform) | EPL-2.0 | Project management with a built-in virtual office on LiveKit, the closest thing to Unifyri + Remote Office. Worth studying as a competitor and for its office/tracker integration. |
+| [Huly](https://github.com/hcengineering/platform) | EPL-2.0 | Project management with a built-in virtual office on LiveKit, the closest thing to Unifyri + Unifyri Office. Worth studying as a competitor and for its office/tracker integration. |
 | [Keycloak](https://github.com/keycloak/keycloak) | Apache-2.0 | Shared login for Unifyri and the office (`Auth:Authority`). |
 | [OpenIddict](https://github.com/openiddict/openiddict-core) | Apache-2.0 | Alternative to Keycloak if you'd rather host OIDC inside a .NET app. |
 | [Excalidraw](https://github.com/excalidraw/excalidraw) / [tldraw](https://github.com/tldraw/tldraw) | MIT / tldraw licence | A whiteboard for meeting rooms. Excalidraw's MIT licence is the simpler choice for a commercial product. |

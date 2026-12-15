@@ -59,7 +59,7 @@ public sealed class UnifyriConnector(HttpClient http, IOptions<UnifyriOptions> o
         using var request = NewRequest(HttpMethod.Post, _options.CallLogPath);
         request.Content = JsonContent.Create(new
         {
-            source = "remote-office",
+            source = "unifyri-office",
             externalId = call.CallId,
             projectId = call.ExternalProjectId,
             startedAt = call.StartedAt,

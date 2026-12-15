@@ -14,7 +14,7 @@ namespace RemoteOffice.Api.Endpoints;
 
 /// <summary>
 /// Events pushed by Unifyri: POST /api/webhooks/unifyri?tenant={tenantId}
-/// Body: { "type": "task.assigned", "data": { ... } }, signed with the X-RemoteOffice-Signature header.
+/// Body: { "type": "task.assigned", "data": { ... } }, signed with the X-Unifyri-Office-Signature header.
 /// </summary>
 public static class IncomingWebhookEndpoints
 {

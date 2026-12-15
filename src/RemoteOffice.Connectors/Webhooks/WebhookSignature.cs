@@ -9,7 +9,7 @@ namespace RemoteOffice.Connectors.Webhooks;
 /// </summary>
 public static class WebhookSignature
 {
-    public const string HeaderName = "X-RemoteOffice-Signature";
+    public const string HeaderName = "X-Unifyri-Office-Signature";
     public static readonly TimeSpan Tolerance = TimeSpan.FromMinutes(5);
 
     public static string Sign(string secret, string body, DateTimeOffset now)

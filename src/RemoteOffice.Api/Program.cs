@@ -27,7 +27,7 @@ var signalR = builder.Services.AddSignalR(o => o.MaximumReceiveMessageSize = 64 
     .AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
 // With more than one server instance, Redis keeps SignalR groups in sync across them.
 if (config.GetConnectionString("Redis") is { Length: > 0 } redis)
-    signalR.AddStackExchangeRedis(redis, o => o.Configuration.ChannelPrefix = StackExchange.Redis.RedisChannel.Literal("remoteoffice"));
+    signalR.AddStackExchangeRedis(redis, o => o.Configuration.ChannelPrefix = StackExchange.Redis.RedisChannel.Literal("unifyri-office"));
 
 var origins = config.GetSection("Cors:Origins").Get<string[]>() ?? ["http://localhost:5173"];
 builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod().AllowCredentials()));

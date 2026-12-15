@@ -4,9 +4,9 @@ Every change is tested before it goes in. There are three layers, and CI runs al
 
 | Layer | What it covers | Where | Run it |
 | --- | --- | --- | --- |
-| Unit tests (50) | Rules on their own: knock states and policy, presence, work hours and time zones, decoration rules, branding colour checks, gathering rules, webhook signatures, LiveKit tokens | `tests/RemoteOffice.UnitTests` | `dotnet test tests/RemoteOffice.UnitTests` |
+| Unit tests (52) | Rules on their own: knock states and policy, presence, work hours and time zones, decoration rules, branding colour checks, gathering rules, webhook signatures, LiveKit tokens | `tests/RemoteOffice.UnitTests` | `dotnet test tests/RemoteOffice.UnitTests` |
 | Integration tests (18) | The real API in memory with its own database and several signed-in people on the live connection: knocks, calls, focus queue, chat privacy, coffee time and meetings, branding (admin only), decorating, uploads, public API keys, signed webhooks, and companies kept apart | `tests/RemoteOffice.IntegrationTests` | `dotnet test tests/RemoteOffice.IntegrationTests` |
-| Browser tests (9) | The whole app in Chromium with several people in separate windows: walking to a door and knocking, Not now, waiting during Focus, chat and unread counts, status on doors, decorating, sitting in a meeting room, coffee time countdown, start meeting, company look | `e2e/tests` | see below |
+| Browser tests (10) | The whole app in Chromium with several people in separate windows: walking to a door and knocking, Not now, waiting during Focus, chat and unread counts, status on doors, decorating, sitting in a meeting room, coffee time countdown, start meeting, company look, app name | `e2e/tests` | see below |
 
 Run everything .NET with `dotnet test` from the repository root.
 

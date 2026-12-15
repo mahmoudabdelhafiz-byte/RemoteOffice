@@ -1,6 +1,6 @@
 import type { Branding, CatalogItem, ChannelType, DecorPlacement, Member, Message, Office, Room, Theme, WorkTask } from './types'
 
-const TOKEN_KEY = 'remote-office.token'
+const TOKEN_KEY = 'unifyri-office.token'
 
 export function getToken(): string | null {
   try {

@@ -39,6 +39,7 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: (me: Member) => void }
       <form className="login-card" onSubmit={submit}>
         <div className="login-door"><Door status="Available" /></div>
         {brand?.logoUrl && <img className="login-logo" src={brand.logoUrl} alt={brand.companyName} />}
+        <p className="login-product">Unifyri Office</p>
         <h1>Come in.</h1>
         <p>{brand ? `${brand.companyName} · ${brand.officeName}` : "Your team's office, with a door for everyone."}</p>
         <label className="field">

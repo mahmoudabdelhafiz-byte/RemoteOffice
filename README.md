@@ -1,4 +1,6 @@
-# Remote Office
+# Unifyri Office
+
+The virtual office from the Unifyri family. It connects to [Unifyri](https://app.unifyri.com) through its public API and webhooks, and is also sold on its own.
 
 A virtual office for remote teams. Everyone has their own room on a shared floor plan. To talk, you knock on someone's door and they choose whether to let you in. Meeting rooms are for group calls, the lounge is for open chat, and each person can decorate their own office.
 
@@ -72,13 +74,13 @@ PostgreSQL is the default. Set these two settings (or the matching environment v
 | Setting | Environment variable | Example |
 | --- | --- | --- |
 | `Database:Provider` | `Database__Provider` | `Postgres` (or `SqlServer`, `Sqlite`) |
-| `ConnectionStrings:Default` | `ConnectionStrings__Default` | `Host=localhost;Database=remoteoffice;Username=office;Password=…` |
+| `ConnectionStrings:Default` | `ConnectionStrings__Default` | `Host=localhost;Database=unifyri_office;Username=office;Password=…` |
 
 To use a PostgreSQL already installed on your server:
 
 ```bash
 sudo -u postgres psql -c "CREATE USER office WITH PASSWORD 'choose-a-password';"
-sudo -u postgres psql -c "CREATE DATABASE remoteoffice OWNER office;"
+sudo -u postgres psql -c "CREATE DATABASE unifyri_office OWNER office;"
 ```
 
 The tables are created automatically the first time the API starts. On PostgreSQL the API applies database migrations at start-up, so updating to a new version keeps all your data. When you change the data model, add a migration:
@@ -103,8 +105,8 @@ This starts the web app, API, PostgreSQL, Redis and LiveKit. Add `--profile turn
 Three layers, all run by CI on every push. See [docs/TESTING.md](docs/TESTING.md).
 
 ```bash
-dotnet test                                   # 50 unit + 18 integration tests
-cd e2e && npm install && npx playwright install chromium && npm test   # 9 browser tests
+dotnet test                                   # 52 unit + 18 integration tests
+cd e2e && npm install && npx playwright install chromium && npm test   # 10 browser tests
 ```
 
 ## Public API for connected products
@@ -119,9 +121,11 @@ Server-to-server calls use an API key in the `X-Api-Key` header. An admin create
 | `GET /api/v1/calls?projectId=…` | Call history for a project |
 | `POST /api/v1/calls/{id}/project` | Link a call to a project |
 
-Events sent out (signed with `X-RemoteOffice-Signature`): `call.ended`, `knock.accepted`. Events received at `POST /api/webhooks/unifyri?tenant={id}`: `task.assigned`, `user.created`, `user.updated`, `user.deactivated`.
+Events sent out (signed with `X-Unifyri-Office-Signature`): `call.ended`, `knock.accepted`. Events received at `POST /api/webhooks/unifyri?tenant={id}`: `task.assigned`, `user.created`, `user.updated`, `user.deactivated`.
 
 ## Project layout
+
+The code projects keep the internal name `RemoteOffice.*`; the product name only changes what people see.
 
 ```
 src/

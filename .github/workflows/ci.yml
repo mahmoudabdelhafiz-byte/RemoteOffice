@@ -76,5 +76,5 @@ jobs:
     needs: [backend, web]
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -f deploy/api.Dockerfile -t remote-office-api .
-      - run: docker build -f deploy/web.Dockerfile -t remote-office-web .
+      - run: docker build -f deploy/api.Dockerfile -t unifyri-office-api .
+      - run: docker build -f deploy/web.Dockerfile -t unifyri-office-web .

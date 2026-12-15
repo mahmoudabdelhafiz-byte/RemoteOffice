@@ -228,3 +228,14 @@ public class GatheringRulesTests
         Assert.True(registry.TryStartCoffee(me, now.AddMinutes(5)));
     }
 }
+
+public class ProductNameTests
+{
+    [Fact]
+    public void Webhooks_are_signed_with_the_unifyri_office_header() =>
+        Assert.Equal("X-Unifyri-Office-Signature", WebhookSignature.HeaderName);
+
+    [Fact]
+    public void Default_token_audience_names_the_product() =>
+        Assert.Equal("unifyri-office", new RemoteOffice.Api.Auth.AuthOptions().Audience);
+}

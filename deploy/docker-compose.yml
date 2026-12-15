@@ -1,7 +1,7 @@
-# Local and single-server setup: web + API + PostgreSQL + Redis + LiveKit.
+# Unifyri Office - local and single-server setup: web + API + PostgreSQL + Redis + LiveKit.
 #   cd deploy && cp .env.example .env && docker compose up --build
 # Then open http://localhost:8080 and sign in with sara@demo.local (demo data).
-name: remote-office
+name: unifyri-office
 
 services:
   web:
@@ -13,7 +13,7 @@ services:
     build: { context: .., dockerfile: deploy/api.Dockerfile }
     environment:
       Database__Provider: Postgres
-      ConnectionStrings__Default: "Host=postgres;Database=remoteoffice;Username=office;Password=${POSTGRES_PASSWORD}"
+      ConnectionStrings__Default: "Host=postgres;Database=unifyri_office;Username=office;Password=${POSTGRES_PASSWORD}"
       ConnectionStrings__Redis: "redis:6379"
       Auth__DevLoginEnabled: ${DEV_LOGIN:-false}
       Auth__DevSigningKey: ${AUTH_DEV_SIGNING_KEY}
@@ -31,12 +31,12 @@ services:
   postgres:
     image: postgres:16-alpine
     environment:
-      POSTGRES_DB: remoteoffice
+      POSTGRES_DB: unifyri_office
       POSTGRES_USER: office
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes: ["pgdata:/var/lib/postgresql/data"]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U office -d remoteoffice"]
+      test: ["CMD-SHELL", "pg_isready -U office -d unifyri_office"]
       interval: 5s
       retries: 12
 
@@ -59,7 +59,7 @@ services:
     image: coturn/coturn:latest
     profiles: ["turn"]
     network_mode: host
-    command: ["-n", "--log-file=stdout", "--listening-port=3478", "--fingerprint", "--lt-cred-mech", "--user=office:${LIVEKIT_API_SECRET}", "--realm=remote-office"]
+    command: ["-n", "--log-file=stdout", "--listening-port=3478", "--fingerprint", "--lt-cred-mech", "--user=office:${LIVEKIT_API_SECRET}", "--realm=unifyri-office"]
 
 volumes:
   pgdata:

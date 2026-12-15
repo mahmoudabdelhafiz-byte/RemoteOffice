@@ -9,7 +9,7 @@ import path from 'node:path'
  */
 const API_PORT = 5181
 const WEB_PORT = 5183
-const db = path.join(os.tmpdir(), `remote-office-e2e-${process.pid}-${Date.now()}.db`)
+const db = path.join(os.tmpdir(), `unifyri-office-e2e-${process.pid}-${Date.now()}.db`)
 
 export default defineConfig({
   testDir: './tests',
