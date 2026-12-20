@@ -9,6 +9,8 @@ interface Info3D {
 /** What the 3D view is showing, read from its test hook. */
 const info = (page: Page) => page.evaluate(() => (window as unknown as { __office3d?: { info(): Info3D } }).__office3d?.info() ?? null)
 
+const renders = (page: Page) => page.evaluate(() => (window as unknown as { __office3d: { renders(): number } }).__office3d.renders())
+
 async function roomOf(page: Page, name: string) {
   const i = await info(page)
   return i?.rooms.find((r) => r.name === name)
@@ -80,6 +82,17 @@ test('3D view: the same live office in 3D, with doors, walking and click to knoc
   await lina.mouse.click(point!.x, point!.y)
   await expect(lina.locator('#knock-title')).toHaveText("Knock on Omar's door")
   await lina.locator('.dialog').getByRole('button', { name: 'Cancel' }).click()
+
+  // When nothing moves, the 3D view stops redrawing (no battery or CPU drain)
+  await expect.poll(async () => (await info(lina))?.people.every((p) => !p.walking)).toBe(true)
+  await lina.waitForTimeout(1500)
+  const before = await renders(lina)
+  await lina.waitForTimeout(3000)
+  expect((await renders(lina)) - before).toBeLessThanOrEqual(4)
+  // ...and draws again as soon as someone moves
+  await setStatus(omar, '1 hour')
+  await expect.poll(async () => (await renders(lina)) - before).toBeGreaterThan(8)
+  await setStatus(omar, 'Door open')
 
   // The choice is remembered, and the floor plan is one click away
   await lina.reload()

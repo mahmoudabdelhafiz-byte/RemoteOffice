@@ -207,6 +207,11 @@ class Avatar {
     return walking
   }
 
+  /** Whether the person is moving on screen (walking, or knocking with their arm). */
+  get animating() {
+    return this.visible && (!!this.walk || (this.spot.kind === 'door' && this.bubble === 'Knock knock'))
+  }
+
   dispose() {
     this.setBubble(null)
     this.tag.material.map?.dispose()
@@ -250,13 +255,19 @@ export class OfficeEngine {
   private fitted = false
   private disposed = false
   private night = false
+  /** Draw only when something changed: idle offices cost no CPU, GPU or battery. */
+  private dirty = true
+  private lastRender = 0
+  renderCount = 0
 
   readonly canvas: HTMLCanvasElement
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    // Phones and small screens: fewer pixels and a smaller shadow map keep it smooth and cool.
+    const small = Math.min(window.screen.width, window.screen.height) < 820 || window.matchMedia('(pointer: coarse)').matches
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !small, powerPreference: 'low-power' })
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, small ? 1.5 : 2))
     this.renderer.shadowMap.enabled = true
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap
     this.renderer.outputColorSpace = THREE.SRGBColorSpace
@@ -267,9 +278,10 @@ export class OfficeEngine {
     this.controls.screenSpacePanning = false
     this.controls.maxPolarAngle = 1.32
     this.controls.minDistance = 3
+    this.controls.addEventListener('change', () => this.invalidate())
 
     this.sun.castShadow = true
-    this.sun.shadow.mapSize.set(2048, 2048)
+    this.sun.shadow.mapSize.set(small ? 1024 : 2048, small ? 1024 : 2048)
     this.sun.shadow.bias = -0.0005
     this.sun.shadow.normalBias = 0.02
     this.scene.add(this.hemi, this.sun, this.sun.target)
@@ -277,8 +289,14 @@ export class OfficeEngine {
     this.renderer.setAnimationLoop(() => this.frame())
   }
 
+  /** Asks for one more frame. */
+  invalidate() {
+    this.dirty = true
+  }
+
   setNight(night: boolean) {
     this.night = night
+    this.invalidate()
     this.scene.background = new THREE.Color(night ? '#1c2430' : '#e9edf0')
     this.hemi.intensity = night ? 0.9 : 1.35
     this.sun.intensity = night ? 0.8 : 1.9
@@ -321,6 +339,7 @@ export class OfficeEngine {
       if (!p.walk) p.pos = spotPoint(input.layout, p.spot, p.seat) ?? p.pos
     }
     if (!this.fitted) this.resetView()
+    this.invalidate()
   }
 
   /** Looks at the whole floor from the front, high enough to see into every room. */
@@ -339,6 +358,7 @@ export class OfficeEngine {
     this.controls.target.set(cx, 0, cz)
     this.controls.update()
     this.fitted = true
+    this.invalidate()
   }
 
   /** Puts the camera at a point looking at another (used by tests and screenshots). */
@@ -346,6 +366,7 @@ export class OfficeEngine {
     this.camera.position.set(px, py, pz)
     this.controls.target.set(tx, ty, tz)
     this.controls.update()
+    this.invalidate()
   }
 
   setDoors(doors: Record<string, DoorInput>) {
@@ -358,6 +379,7 @@ export class OfficeEngine {
       rig.lamp.emissive.set(d.color)
       rig.strip.color.set(d.color)
     }
+    this.invalidate()
   }
 
   /** Updates who is where. New spots start a walk along hallways; the first update places people without walking. */
@@ -408,6 +430,7 @@ export class OfficeEngine {
       p.dispose()
       this.people.delete(id)
     }
+    this.invalidate()
   }
 
   resize(width: number, height: number) {
@@ -416,20 +439,37 @@ export class OfficeEngine {
     this.camera.aspect = width / height
     this.camera.updateProjectionMatrix()
     if (!this.fitted) this.resetView()
+    this.invalidate()
   }
 
   private frame() {
     if (this.disposed) return
     const now = performance.now()
-    this.controls.update()
-    if (this.layout) for (const p of this.people.values()) p.update(now, this.layout)
+    this.controls.update() // fires 'change' while the camera is still gliding
+    let moving = false
+    if (this.layout) {
+      for (const p of this.people.values()) {
+        if (p.animating) {
+          p.update(now, this.layout)
+          moving = true
+        }
+      }
+    }
     if (this.world) {
       for (const rig of this.world.doors.values()) {
+        if (rig.angle === rig.target) continue
         rig.angle += (rig.target - rig.angle) * 0.15
         if (Math.abs(rig.target - rig.angle) < 0.05) rig.angle = rig.target
         rig.pivot.rotation.y = (rig.angle * Math.PI) / 180
+        moving = true
       }
     }
+    // Idle: one quiet frame a second picks up late-loading pictures (logos, photos).
+    if (!moving && !this.dirty && now - this.lastRender < 1000) return
+    if (this.layout) for (const p of this.people.values()) if (!p.animating) p.update(now, this.layout)
+    this.dirty = false
+    this.lastRender = now
+    this.renderCount++
     this.renderer.render(this.scene, this.camera)
   }
 

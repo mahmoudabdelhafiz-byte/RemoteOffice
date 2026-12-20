@@ -67,6 +67,7 @@ export default function Office3D({ onKnock, onDecorate }: Props) {
         info: () => engine.info(),
         screenOf: (roomId: string) => engine.screenOf(roomId),
         look: (...v: [number, number, number, number, number, number]) => engine.look(...v),
+        renders: () => engine.renderCount,
       }
     }
     return () => {
