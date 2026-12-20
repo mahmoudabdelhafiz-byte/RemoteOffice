@@ -1,12 +1,13 @@
 # Testing
 
-Every change is tested before it goes in. There are three layers, and CI runs all of them on every push and pull request (`.github/workflows/ci.yml`). A change is ready when all three are green.
+Every change is tested before it goes in. There are four layers, and CI runs all of them on every push and pull request (`.github/workflows/ci.yml`). A change is ready when all four are green.
 
 | Layer | What it covers | Where | Run it |
 | --- | --- | --- | --- |
 | Unit tests (52) | Rules on their own: knock states and policy, presence, work hours and time zones, decoration rules, branding colour checks, gathering rules, webhook signatures, LiveKit tokens | `tests/RemoteOffice.UnitTests` | `dotnet test tests/RemoteOffice.UnitTests` |
 | Integration tests (18) | The real API in memory with its own database and several signed-in people on the live connection: knocks, calls, focus queue, chat privacy, coffee time and meetings, branding (admin only), decorating, uploads, public API keys, signed webhooks, and companies kept apart | `tests/RemoteOffice.IntegrationTests` | `dotnet test tests/RemoteOffice.IntegrationTests` |
-| Browser tests (10) | The whole app in Chromium with several people in separate windows: walking to a door and knocking, Not now, waiting during Focus, chat and unread counts, status on doors, decorating, sitting in a meeting room, coffee time countdown, start meeting, company look, app name | `e2e/tests` | see below |
+| Web unit tests (17) | Browser-side rules on their own: the 3D floor layout (rooms, doors, seats), walking routes that only pass through doors and hallways, and who stands where from live presence | `web/src/**/*.test.ts` | `cd web && npm test` |
+| Browser tests (11) | The whole app in Chromium with several people in separate windows: walking to a door and knocking, Not now, waiting during Focus, chat and unread counts, status on doors, decorating, sitting in a meeting room, coffee time countdown, start meeting, company look, app name, the 3D view (doors, walking, click to knock, remembered choice) | `e2e/tests` | see below |
 
 Run everything .NET with `dotnet test` from the repository root.
 
@@ -28,7 +29,7 @@ When a test fails, `npx playwright show-report` opens screenshots and a step-by-
 
 For a new feature or a bug fix:
 
-1. **Write the test first.** Describe the behaviour as a failing test: a rule goes in a unit test, anything that crosses the API or the live connection goes in an integration test, and anything a person does in the browser goes in an e2e test.
+1. **Write the test first.** Describe the behaviour as a failing test: a rule goes in a unit test (a browser-side rule in a web unit test), anything that crosses the API or the live connection goes in an integration test, and anything a person does in the browser goes in an e2e test.
 2. **Run it and watch it fail.** This shows the test really checks the new behaviour.
 3. **Implement** until it passes.
 4. **Run all three layers**, then push. CI runs them again and blocks the merge if anything is red.
@@ -36,4 +37,5 @@ For a new feature or a bug fix:
 Tips:
 - Integration tests use `OfficeFactory` (one fresh office per test) and `Person` (a signed-in member whose live events you can wait for: `await omar.WaitForAsync("KnockReceived")`).
 - Browser tests share one office for the whole run, like a real team, so a test that changes someone's status should set it back at the end.
+- The 3D view draws on a canvas, so its browser test reads what is shown through `window.__office3d` (development builds only): `info()` lists rooms with door angles and people with positions, `screenOf(roomId)` gives a point to click, and `look(...)` moves the camera.
 - No call server runs in tests. Calls are checked up to the point where both people receive valid join details; the call panel's "couldn't connect" message is checked too.

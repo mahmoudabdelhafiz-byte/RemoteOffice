@@ -6,6 +6,7 @@ import {
   buildPath, isVisibleAtRest, pathLength, restPoint, spotKey,
   type FloorGeometry, type Point, type RoomGeometry, type Spot,
 } from './route'
+import { desiredSpots } from './spots'
 
 const SPEED = 260 // px per second
 const HALLWAY = 64 // must match the row gap in styles.css
@@ -52,32 +53,10 @@ function useFloorGeometry(floor: HTMLElement | null, rooms: Room[] | undefined):
 /** Where each person should be right now, from presence data: in a room, at a door, or at home. */
 function useDesiredSpots(): Record<string, Spot> {
   const office = useOffice()
-  return useMemo(() => {
-    const rooms = office.office?.rooms ?? []
-    const homeOf = new Map(rooms.filter((r) => r.type === 'Private' && r.ownerUserId).map((r) => [r.ownerUserId!, r.id]))
-    const roomById = new Map(rooms.map((r) => [r.id, r]))
-    const result: Record<string, Spot> = {}
-
-    for (const member of office.office?.members ?? []) {
-      const home = homeOf.get(member.id)
-      if (!home) continue
-      result[member.id] = { kind: 'home', roomId: home }
-    }
-    for (const knock of Object.values(office.floorKnocks)) {
-      const door = homeOf.get(knock.toUserId)
-      if (door && result[knock.fromUserId]) result[knock.fromUserId] = { kind: 'door', roomId: door }
-    }
-    // Being in a room wins over standing at a door: an accepted knock moves the person inside.
-    for (const [roomId, userIds] of Object.entries(office.occupancy)) {
-      const room = roomById.get(roomId)
-      if (!room) continue
-      for (const userId of userIds) {
-        if (!result[userId]) continue
-        result[userId] = { kind: room.type === 'Private' ? 'inside' : 'seat', roomId }
-      }
-    }
-    return result
-  }, [office.office, office.floorKnocks, office.occupancy])
+  return useMemo(
+    () => desiredSpots({ rooms: office.office?.rooms ?? [], members: office.office?.members ?? [], floorKnocks: office.floorKnocks, occupancy: office.occupancy }),
+    [office.office, office.floorKnocks, office.occupancy],
+  )
 }
 
 interface WalkerState {

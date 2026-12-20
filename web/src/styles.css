@@ -115,6 +115,33 @@ a { color: var(--meeting); }
 }
 .floor-loading { padding: 3rem; color: var(--ink-soft); }
 
+/* ---------- floor plan / 3D switch ---------- */
+.floor-area { position: relative; display: grid; min-width: 0; min-height: 0; }
+.view-switch {
+  position: absolute; top: 0.85rem; right: 1rem; z-index: 6;
+  display: flex; gap: 0.25rem; padding: 0.2rem;
+  background: var(--surface); border: 1.5px solid var(--ink); border-radius: 999px;
+}
+.view-switch .chip { border-radius: 999px; }
+
+/* ---------- the office in 3D ---------- */
+.office3d { position: relative; height: calc(100vh - 57px); min-height: 420px; background: var(--paper); overflow: hidden; }
+.office3d-canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.office3d-canvas:active { cursor: grabbing; }
+.office3d-tools { position: absolute; left: 1rem; bottom: 1rem; display: flex; gap: 0.4rem; }
+.office3d-tools .btn { background: var(--surface); }
+.office3d-hint {
+  position: absolute; right: 1rem; bottom: 1rem; margin: 0; max-width: 46ch;
+  font-size: 0.78rem; color: var(--ink-soft); background: color-mix(in srgb, var(--surface) 88%, transparent);
+  padding: 0.35rem 0.6rem; border-radius: var(--radius); pointer-events: none;
+}
+.office3d-tip {
+  position: absolute; pointer-events: none; white-space: nowrap; z-index: 5;
+  font-size: 0.82rem; font-weight: 500; color: var(--brand-ink); background: var(--ink);
+  padding: 0.3rem 0.55rem; border-radius: var(--radius);
+}
+.office3d-failed { position: absolute; inset: 0; display: grid; place-items: center; padding: 2rem; margin: 0; text-align: center; color: var(--ink-soft); }
+
 /* Rooms share walls: each draws a thick outline and overlaps its neighbour by the wall width. */
 .room {
   position: relative;
@@ -350,6 +377,9 @@ a { color: var(--meeting); }
   .workspace { grid-template-columns: 1fr; }
   .chat { position: static; height: 70vh; border-left: 0; border-top: 1.5px solid var(--ink); }
   .floor { grid-template-columns: 1fr !important; }
+  .office3d { height: 72vh; }
+  .office3d-hint { display: none; }
+  .view-switch { top: 0.6rem; right: 0.6rem; }
   .tray { right: 1rem; left: 1rem; width: auto; }
   .call-panel { right: 0; }
   .decor-body { grid-template-columns: 1fr; }

@@ -16,9 +16,14 @@ A virtual office for remote teams. Everyone has their own room on a shared floor
 - **Chat.** One lounge channel for everyone, a chat for each room's call, and direct messages.
 - **Your company's look.** Admins set the company name, office name, logo and three colours (brand, walls, floor) under *Company look*, with a live preview and five starting palettes. The logo shows in the top bar, on a sign at the top of the floor, in meeting rooms, on the sign-in page, as the browser tab icon, and as a "Company logo" frame people can hang in their office. Colours are checked so text always stays readable. Door status colours stay the same everywhere so they always mean the same thing.
 - **Decorate your office.** Choose from 35 items: plants, bookshelves whose books open links, frames that show your own photos, furniture, window views that change between day and night with your local time, a name plate, and wall and floor styles.
+- **3D view.** One click switches the floor plan to a 3D model of the same office. Turn, move and zoom around it with the mouse or your fingers. Doors swing open or shut with each person's status, people sit at their desks, knockers walk along the hallways and knock with a speech bubble, and people sit at the meeting table or on the lounge sofas. Decoration, window views (day and night by the owner's local time) and the company look carry over. Click someone's office to knock, a shared room to walk in, or your own office to decorate it. The choice is remembered per browser, and the 3D code only loads when someone switches to it.
 - **Unifyri connection.** Share one login with Unifyri, see a person's current tasks when you knock, log calls to projects, show "new task" badges on doors, and keep members in sync. It runs as a separate product connected through APIs and signed webhooks.
 
 ![The office in a company's own look](docs/screenshots/branded-floor.png)
+
+| 3D view | Knocking in 3D |
+| --- | --- |
+| ![The same office in 3D](docs/screenshots/office-3d.png) | ![Knocking at a door in 3D](docs/screenshots/office-3d-knock.png) |
 
 | Meeting room | Lounge |
 | --- | --- |
@@ -35,7 +40,7 @@ A virtual office for remote teams. Everyone has their own room on a shared floor
 | API and live connection | ASP.NET Core 8, SignalR (Redis backplane when scaled out) |
 | Database | PostgreSQL (default), SQL Server also supported, SQLite for local development; EF Core 8 |
 | Calls | LiveKit (self-hosted, open source) with optional coturn relay |
-| Web | React 19, TypeScript, Vite, LiveKit Components |
+| Web | React 19, TypeScript, Vite, LiveKit Components; three.js for the 3D view |
 | Sign-in | Shared OpenID Connect provider (e.g. Keycloak); email-only sign-in for development |
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the parts fit together and [docs/OPEN_SOURCE.md](docs/OPEN_SOURCE.md) for open-source projects that can speed this up.
@@ -102,11 +107,12 @@ This starts the web app, API, PostgreSQL, Redis and LiveKit. Add `--profile turn
 
 ## Tests
 
-Three layers, all run by CI on every push. See [docs/TESTING.md](docs/TESTING.md).
+Four layers, all run by CI on every push. See [docs/TESTING.md](docs/TESTING.md).
 
 ```bash
 dotnet test                                   # 52 unit + 18 integration tests
-cd e2e && npm install && npx playwright install chromium && npm test   # 10 browser tests
+cd web && npm test                            # 17 web unit tests (3D layout, walking routes, who stands where)
+cd e2e && npm install && npx playwright install chromium && npm test   # 11 browser tests
 ```
 
 ## Public API for connected products
@@ -137,7 +143,7 @@ src/
 tests/RemoteOffice.UnitTests/         rules on their own
 tests/RemoteOffice.IntegrationTests/  real API + live connection with several people
 e2e/                            browser tests (Playwright)
-web/                            React app (floor, knock, call, chat, decor)
+web/                            React app (floor, 3D view, knock, call, chat, decor)
 deploy/                         Dockerfiles, docker-compose, LiveKit and nginx config
 docs/                           architecture, open-source references, roadmap
 ```

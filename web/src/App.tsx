@@ -15,6 +15,19 @@ import { OfficeProvider, useOffice } from './realtime/OfficeContext'
 
 // LiveKit is large; load it only when a call starts.
 const CallPanel = lazy(() => import('./features/call/CallPanel').then((m) => ({ default: m.CallPanel })))
+// three.js is large too; load the 3D view only when someone switches to it.
+const Office3D = lazy(() => import('./features/office3d/Office3D'))
+
+type FloorView = 'plan' | '3d'
+const VIEW_KEY = 'unifyri-office.view'
+
+function savedView(): FloorView {
+  try {
+    return localStorage.getItem(VIEW_KEY) === '3d' ? '3d' : 'plan'
+  } catch {
+    return 'plan'
+  }
+}
 
 export function App() {
   const [me, setMe] = useState<Member | null>(null)
@@ -41,6 +54,15 @@ function OfficeScreen({ onSignOut }: { onSignOut: () => void }) {
   const [decorating, setDecorating] = useState<Room | null>(null)
   const [branding, setBranding] = useState(false)
   const [gather, setGather] = useState<'coffee' | 'meeting' | null>(null)
+  const [view, setView] = useState<FloorView>(savedView)
+  const chooseView = (v: FloorView) => {
+    setView(v)
+    try {
+      localStorage.setItem(VIEW_KEY, v)
+    } catch {
+      // private browsing: the choice just isn't remembered
+    }
+  }
   const brand = office.office?.branding
 
   useEffect(() => {
@@ -72,7 +94,19 @@ function OfficeScreen({ onSignOut }: { onSignOut: () => void }) {
       </header>
 
       <main className="workspace">
-        <FloorPlan onKnock={setKnockTarget} onDecorate={setDecorating} />
+        <div className="floor-area">
+          <div className="view-switch" role="group" aria-label="How to show the office">
+            <button className={`chip${view === 'plan' ? ' is-on' : ''}`} aria-pressed={view === 'plan'} onClick={() => chooseView('plan')}>Floor plan</button>
+            <button className={`chip${view === '3d' ? ' is-on' : ''}`} aria-pressed={view === '3d'} onClick={() => chooseView('3d')}>3D view</button>
+          </div>
+          {view === '3d' && office.office ? (
+            <Suspense fallback={<div className="floor-loading">Building the 3D office…</div>}>
+              <Office3D onKnock={setKnockTarget} onDecorate={setDecorating} />
+            </Suspense>
+          ) : (
+            <FloorPlan onKnock={setKnockTarget} onDecorate={setDecorating} />
+          )}
+        </div>
         <ChatPanel />
       </main>
 

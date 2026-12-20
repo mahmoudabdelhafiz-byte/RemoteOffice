@@ -48,6 +48,16 @@ Status against the plan. Done means built and covered by tests or the browser te
 - [x] Readability checks on colours (server and browser); status colours stay fixed
 - [ ] Per-company sign-in address (e.g. company.office.example.com) so the sign-in page shows the right brand on a new device
 
+## 3D view
+- [x] Floor plan / 3D switch, remembered per browser; three.js loaded only when used
+- [x] Rooms, low cut-away walls, doors that swing with status, status lamps, flat room names on the hallway floor
+- [x] Furniture for offices, meeting rooms (table sized to capacity) and lounge; decoration items and window views carried over
+- [x] Live people: seated at desks and meeting tables, walking along hallways and corridors, knocking and waiting at doors
+- [x] Click to knock, walk in or decorate; hover hint; reset view; day and night by your local time
+- [ ] Avatars that use people's profile photos
+- [ ] Follow a person with the camera; fly to a room from the chat list
+- [ ] Use the 3D view in the admin layout editor (drag rooms on the 3D floor)
+
 ## Phase 5: Unifyri integration
 - [x] Public API v1 with API keys; presence by external id; knocks from Unifyri; call history by project
 - [x] Signed webhooks out (call.ended, knock.accepted) and in (task.assigned, user.created/updated/deactivated)
