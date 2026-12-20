@@ -163,8 +163,12 @@ export function spotPoint(layout: Layout3D, spot: Spot, seatIndex = 0): P2 | nul
       return room.desk
     case 'door':
       return room.doorOut
-    case 'inside':
-      return room.inside
+    case 'inside': {
+      // Seat 1 is the first visitor; more visitors stand beside them.
+      const k = Math.max(0, seatIndex - 1)
+      if (k === 0) return room.inside
+      return { x: room.inside.x - (k % 4) * 0.75, z: room.inside.z + Math.floor(k / 4) * 0.8 }
+    }
     case 'seat':
       return room.seats.length ? room.seats[seatIndex % room.seats.length]! : room.doorIn
   }

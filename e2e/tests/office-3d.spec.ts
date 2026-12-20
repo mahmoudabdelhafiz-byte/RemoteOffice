@@ -59,6 +59,20 @@ test('3D view: the same live office in 3D, with doors, walking and click to knoc
   await omar.getByRole('button', { name: 'Not now' }).click()
   await expectPerson(lina, 'Sara Hassan', (p) => !p.walking && p.bubble === null && near(p, saraDesk), 'Sara walks back to her desk')
 
+  // Come in: Sara stands inside Omar's office while Omar stays at his desk
+  await sara.locator(`.room-private:has-text("Omar's office")`).getByRole('button', { name: 'Knock' }).click()
+  await sara.locator('.dialog').getByRole('button', { name: 'Knock' }).click()
+  await omar.getByRole('button', { name: 'Come in' }).click()
+  const omarDesk = (await roomOf(lina, "Omar's office"))!.desk!
+  await expectPerson(lina, 'Sara Hassan', (p, i) => {
+    const r = i.rooms.find((x) => x.name === "Omar's office")!
+    return !p.walking && Math.abs(p.x - r.door.x) < 3 && p.z < r.door.z && !near(p, omarDesk, 0.5)
+  }, 'Sara stands inside Omar’s office')
+  await expectPerson(lina, 'Omar Khaled', (p) => near(p, omarDesk), 'Omar stays at his desk')
+  await sara.getByRole('button', { name: 'Leave call' }).click()
+  await omar.getByRole('button', { name: 'Leave call' }).click()
+  await expectPerson(lina, 'Sara Hassan', (p) => !p.walking && near(p, saraDesk), 'Sara walks back after the call')
+
   // Clicking Omar's office in 3D opens the knock dialog
   const omarId = (await roomOf(lina, "Omar's office"))!.id
   const point = await lina.evaluate((id) => (window as unknown as { __office3d: { screenOf(id: string): { x: number; y: number } | null } }).__office3d.screenOf(id), omarId)

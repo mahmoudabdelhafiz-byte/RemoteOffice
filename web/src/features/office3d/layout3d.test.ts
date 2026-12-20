@@ -105,6 +105,14 @@ describe('3D floor layout', () => {
     expect(spotPoint(layout, { kind: 'seat', roomId: 'lounge' }, 3)).toEqual(layout.rooms.lounge!.seats[3])
     expect(spotPoint(layout, { kind: 'home', roomId: 'missing' })).toBeNull()
   })
+
+  it('stands several visitors in an office side by side, not on top of each other', () => {
+    const first = spotPoint(layout, { kind: 'inside', roomId: 'office-omar' }, 1)!
+    const second = spotPoint(layout, { kind: 'inside', roomId: 'office-omar' }, 2)!
+    expect(first).toEqual(layout.rooms['office-omar']!.inside)
+    expect(Math.hypot(first.x - second.x, first.z - second.z)).toBeGreaterThan(0.55)
+    expect(insideBox(layout.rooms['office-omar']!.box, second, 0.3)).toBe(true)
+  })
 })
 
 describe('walking in 3D', () => {

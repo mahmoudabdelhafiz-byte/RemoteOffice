@@ -6,6 +6,13 @@ import { desiredSpots, seatIndexes } from '../walk/spots'
 import { OfficeEngine, type DoorInput, type PersonInput } from './engine'
 import { buildLayout3d } from './layout3d'
 
+/** 1 for the first visitor in an office, 2 for the next, and so on (the owner doesn't count). */
+function visitorNumber(roomId: string, inside: string[], userId: string, rooms: Room[]) {
+  const owner = rooms.find((r) => r.id === roomId)?.ownerUserId
+  const visitors = inside.filter((id) => id !== owner)
+  return Math.max(0, visitors.indexOf(userId)) + 1
+}
+
 /** Door status colours; they stay the same everywhere so they always mean the same thing. */
 const STATUS_COLOR: Record<PresenceStatus, string> = {
   Available: '#2a8a6a',
@@ -120,7 +127,10 @@ export default function Office3D({ onKnock, onDecorate }: Props) {
     const seats = seatIndexes(office.occupancy)
     const knockBy = new Map(Object.values(office.floorKnocks).map((k) => [k.fromUserId, k]))
     const list: PersonInput[] = []
-    for (const [userId, spot] of Object.entries(spots)) {
+    const homeOf = new Map(rooms.filter((r) => r.type === 'Private' && r.ownerUserId).map((r) => [r.ownerUserId!, r.id]))
+    for (const [userId, desired] of Object.entries(spots)) {
+      // The owner of an office stays at their desk when someone comes in.
+      const spot = desired.kind === 'inside' && homeOf.get(userId) === desired.roomId ? { kind: 'home' as const, roomId: desired.roomId } : desired
       const member = office.member(userId)
       if (!member) continue
       const status = office.statusOf(userId)
@@ -130,7 +140,7 @@ export default function Office3D({ onKnock, onDecorate }: Props) {
         name: member.displayName,
         statusColor: STATUS_COLOR[status],
         spot,
-        seat: spot.kind === 'seat' ? seats[userId] ?? 0 : 0,
+        seat: spot.kind === 'seat' ? seats[userId] ?? 0 : spot.kind === 'inside' ? visitorNumber(spot.roomId, office.occupancy[spot.roomId] ?? [], userId, rooms) : 0,
         visible: status !== 'Offline' || spot.kind !== 'home',
         bubble: knock ? (knock.queued || knock.status === 'Snoozed' ? 'Waiting' : 'Knock knock') : null,
       })
