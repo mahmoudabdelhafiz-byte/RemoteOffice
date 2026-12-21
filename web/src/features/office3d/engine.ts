@@ -202,8 +202,13 @@ class Avatar {
     this.legs[1]!.rotation.x = sitting ? -Math.PI / 2 : -swing
     this.arms[0]!.rotation.x = sitting ? -0.7 : -swing * 0.8
     this.arms[1]!.rotation.x = knocking ? -1.6 + Math.max(0, Math.sin(s * 10)) * 0.45 : sitting ? -0.7 : swing * 0.8
-    this.tag.position.y = sitting ? 1.66 : 1.74
-    if (this.bubbleSprite) this.bubbleSprite.position.y = sitting ? 2.04 : 2.12
+    // Neighbours on a sofa or at a table sit closer than a name tag is wide: every other seat's tag sits higher.
+    // (Meeting chairs are numbered in pairs across the table, so neighbours along one side are two apart.)
+    const meeting = layout.rooms[this.spot.roomId]?.type === 'Meeting'
+    const neighbourIndex = meeting ? Math.floor(this.seat / 2) : this.seat
+    const lift = sitting && this.spot.kind === 'seat' && neighbourIndex % 2 === 1 ? 0.36 : 0
+    this.tag.position.y = (sitting ? 1.66 : 1.74) + lift
+    if (this.bubbleSprite) this.bubbleSprite.position.y = (sitting ? 2.04 : 2.12) + lift
     return walking
   }
 
