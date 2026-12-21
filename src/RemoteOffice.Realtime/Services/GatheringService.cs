@@ -63,7 +63,7 @@ public sealed class GatheringService(
         if (!registry.TryStartCoffee(organizerId, clock.GetUtcNow()))
             throw new DomainException("You called coffee time a few minutes ago. Give it a little while.");
 
-        var everyone = (await store.GetUsersAsync(organizer.TenantId, ct)).Where(u => u.Id != organizerId).ToList();
+        var everyone = (await store.GetUsersAsync(organizer.TenantId, ct)).Where(u => u.Id != organizerId && !u.IsAgent).ToList();
         return await StartAsync(organizer, lounge, GatheringKind.Coffee, everyone, topic: null, ct);
     }
 
@@ -78,7 +78,7 @@ public sealed class GatheringService(
         var ids = userIds.Where(id => id != organizerId).Distinct().ToList();
         if (ids.Count == 0) throw new DomainException("Pick at least one person to invite.");
 
-        var members = (await store.GetUsersAsync(organizer.TenantId, ct)).ToDictionary(u => u.Id);
+        var members = (await store.GetUsersAsync(organizer.TenantId, ct)).Where(u => !u.IsAgent).ToDictionary(u => u.Id);
         if (ids.Any(id => !members.ContainsKey(id))) throw new DomainException("Some of those people aren't in your office.");
 
         if (!GatheringRules.Fits(room.Capacity, calls.OccupantsOf(room.Id), organizerId, ids))

@@ -29,6 +29,9 @@ public record OccupancyDto(Guid RoomId, IReadOnlyList<Guid> UserIds);
 
 public record DoorBadgeDto(Guid UserId, string Text, string? Url);
 
+/// <summary>What an AI colleague is doing, shown on its door. State: off, working, waiting_for_you, idle or unreachable.</summary>
+public record AgentStatusDto(Guid UserId, string State, string Activity, int Drafts, int Replies, int FollowUps);
+
 /// <summary>An invitation to coffee time or a meeting. AutoJoinSeconds is null when the person shouldn't be moved automatically.</summary>
 public record GatheringInviteDto(Guid Id, GatheringKind Kind, Guid OrganizerId, string OrganizerName, Guid RoomId, string RoomName,
     string? Topic, int? AutoJoinSeconds, DateTimeOffset ExpiresAt);
@@ -66,6 +69,10 @@ public interface IOfficeClient
     Task GatheringInvite(GatheringInviteDto invite);
     /// <summary>To the organizer: someone chose "Not now".</summary>
     Task GatheringDeclined(Guid gatheringId, Guid userId, string name);
+    /// <summary>An AI colleague's status changed (what it's doing, what waits for people).</summary>
+    Task AgentStatusChanged(AgentStatusDto status);
+    /// <summary>People or rooms were added or removed: reload the office.</summary>
+    Task OfficeChanged();
 }
 
 public static class Groups

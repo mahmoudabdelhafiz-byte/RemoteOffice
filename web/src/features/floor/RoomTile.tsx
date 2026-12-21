@@ -3,6 +3,7 @@ import { useOffice } from '../../realtime/OfficeContext'
 import { RoomScene } from '../decor/RoomScene'
 import { Avatar } from '../presence/Avatar'
 import { isNight, localTime, statusText } from '../presence/status'
+import { activityText, waitingText } from '../agents/agentText'
 import { Door } from './Door'
 import { LoungeScene, MeetingScene, SCENE_H, SCENE_W, loungeSeats, meetingSeats } from './SharedScenes'
 
@@ -10,9 +11,10 @@ interface Props {
   room: Room
   onKnock: (userId: string) => void
   onDecorate: (room: Room) => void
+  onChat: (userId: string) => void
 }
 
-export function RoomTile({ room, onKnock, onDecorate }: Props) {
+export function RoomTile({ room, onKnock, onDecorate, onChat }: Props) {
   const office = useOffice()
   // Row 1 of the floor grid holds the company sign, so rooms start on row 2.
   const gridStyle = { gridColumn: `${room.x + 1} / span ${room.width}`, gridRow: `${room.y + 2} / span ${room.height}` }
@@ -23,10 +25,12 @@ export function RoomTile({ room, onKnock, onDecorate }: Props) {
   const status = owner ? office.statusOf(owner.id) : 'Offline'
   const mine = owner?.id === office.me.id
   const knocking = office.outgoing?.toUserId === owner?.id
+  const agent = owner?.isAgent ? office.agentStatus(owner.id) : undefined
+  const waiting = owner?.isAgent ? waitingText(agent) : ''
   const badge = owner ? office.badges[owner.id] : undefined
 
   return (
-    <article data-room-id={room.id} className={`room room-private status-${status}${mine ? ' is-mine' : ''}`} style={gridStyle}>
+    <article data-room-id={room.id} className={`room room-private status-${status}${mine ? ' is-mine' : ''}${owner?.isAgent ? ' is-agent' : ''}`} style={gridStyle}>
       <header className="room-head">
         <h3>{room.name}</h3>
         {owner && <span className="room-time">{localTime(owner)}</span>}
@@ -38,12 +42,14 @@ export function RoomTile({ room, onKnock, onDecorate }: Props) {
         <div className="occupant">
           <Avatar member={owner} status={status} size={30} />
           <div>
-            <strong>{owner?.displayName ?? 'Empty office'}</strong>
-            <span className="status-text">{statusText(owner ? office.presence[owner.id] : undefined)}</span>
+            <strong>{owner?.displayName ?? 'Empty office'}{owner?.isAgent && <span className="ai-tag">AI</span>}</strong>
+            <span className="status-text">{owner?.isAgent ? activityText(agent) : statusText(owner ? office.presence[owner.id] : undefined)}</span>
           </div>
         </div>
         {mine ? (
           <button className="btn btn-quiet" onClick={() => onDecorate(room)}>Decorate</button>
+        ) : owner?.isAgent ? (
+          <button className="btn btn-knock" onClick={() => onChat(owner.id)}>Chat</button>
         ) : owner ? (
           <button className="btn btn-knock" onClick={() => onKnock(owner.id)} disabled={knocking || status === 'Offline'}>
             {knocking ? 'Knocking…' : status === 'Offline' ? 'Offline' : 'Knock'}
@@ -51,7 +57,8 @@ export function RoomTile({ room, onKnock, onDecorate }: Props) {
         ) : null}
       </footer>
 
-      {badge && (
+      {waiting && <span className="door-badge agent-waiting" title="Waiting for people in ReachFits">{waiting} waiting</span>}
+      {!waiting && badge && (
         <a className="door-badge" href={badge.url ?? undefined} target="_blank" rel="noopener noreferrer">{badge.text}</a>
       )}
       <Door status={status} knocking={knocking} />

@@ -4,6 +4,8 @@ import type { Member, Room } from './api/types'
 import { ChatPanel } from './features/chat/ChatPanel'
 import { BrandingDialog } from './features/branding/BrandingDialog'
 import { applyBranding } from './features/branding/theme'
+import { AgentChatDialog } from './features/agents/AgentChatDialog'
+import { AgentsDialog } from './features/agents/AgentsDialog'
 import { DecorEditor } from './features/decor/DecorEditor'
 import { CoffeeDialog, CupIcon, MeetingDialog, MeetingIcon } from './features/gather/GatherDialogs'
 import { FloorPlan } from './features/floor/FloorPlan'
@@ -53,6 +55,8 @@ function OfficeScreen({ onSignOut }: { onSignOut: () => void }) {
   const [knockTarget, setKnockTarget] = useState<string | null>(null)
   const [decorating, setDecorating] = useState<Room | null>(null)
   const [branding, setBranding] = useState(false)
+  const [agentsOpen, setAgentsOpen] = useState(false)
+  const [chatWith, setChatWith] = useState<string | null>(null)
   const [gather, setGather] = useState<'coffee' | 'meeting' | null>(null)
   const [view, setView] = useState<FloorView>(savedView)
   const chooseView = (v: FloorView) => {
@@ -89,6 +93,9 @@ function OfficeScreen({ onSignOut }: { onSignOut: () => void }) {
         {office.me.isAdmin && office.office && (
           <button className="btn btn-quiet" onClick={() => setBranding(true)}>Company look</button>
         )}
+        {office.me.isAdmin && office.office && (
+          <button className="btn btn-quiet" onClick={() => setAgentsOpen(true)}>AI colleagues</button>
+        )}
         <StatusMenu />
         <button className="btn btn-quiet" onClick={onSignOut}>Sign out</button>
       </header>
@@ -101,10 +108,10 @@ function OfficeScreen({ onSignOut }: { onSignOut: () => void }) {
           </div>
           {view === '3d' && office.office ? (
             <Suspense fallback={<div className="floor-loading">Building the 3D office…</div>}>
-              <Office3D onKnock={setKnockTarget} onDecorate={setDecorating} />
+              <Office3D onKnock={setKnockTarget} onDecorate={setDecorating} onChat={setChatWith} />
             </Suspense>
           ) : (
-            <FloorPlan onKnock={setKnockTarget} onDecorate={setDecorating} />
+            <FloorPlan onKnock={setKnockTarget} onDecorate={setDecorating} onChat={setChatWith} />
           )}
         </div>
         <ChatPanel />
@@ -119,6 +126,8 @@ function OfficeScreen({ onSignOut }: { onSignOut: () => void }) {
       {knockTarget && <KnockDialog userId={knockTarget} onClose={() => setKnockTarget(null)} />}
       {decorating && <DecorEditor room={decorating} onClose={() => setDecorating(null)} />}
       {branding && <BrandingDialog onClose={() => setBranding(false)} />}
+      {agentsOpen && <AgentsDialog onClose={() => setAgentsOpen(false)} />}
+      {chatWith && <AgentChatDialog userId={chatWith} onClose={() => setChatWith(null)} />}
       {gather === 'coffee' && <CoffeeDialog onClose={() => setGather(null)} />}
       {gather === 'meeting' && <MeetingDialog onClose={() => setGather(null)} />}
     </div>

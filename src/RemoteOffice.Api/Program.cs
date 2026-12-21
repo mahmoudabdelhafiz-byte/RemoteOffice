@@ -58,6 +58,7 @@ app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
 app.MapOfficeEndpoints();
 app.MapDecorEndpoints();
 app.MapAdminEndpoints();
+app.MapAgentEndpoints();
 app.MapPublicApiEndpoints();
 app.MapIncomingWebhookEndpoints();
 app.MapHub<OfficeHub>("/hubs/office");

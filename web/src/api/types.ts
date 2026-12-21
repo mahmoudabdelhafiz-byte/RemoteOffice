@@ -16,6 +16,18 @@ export interface Member {
   isAdmin: boolean
   workStart: string
   workEnd: string
+  /** An AI colleague (e.g. a ReachFits marketing employee): you chat with it instead of knocking. */
+  isAgent?: boolean
+}
+
+/** What an AI colleague is doing. state: off, working, waiting_for_you, idle or unreachable. */
+export interface AgentStatus {
+  userId: string
+  state: string
+  activity: string
+  drafts: number
+  replies: number
+  followUps: number
 }
 
 export interface DecorPlacement {
@@ -70,6 +82,7 @@ export interface Office {
   branding: Branding
   rooms: Room[]
   members: Member[]
+  agents: AgentStatus[]
 }
 
 export interface Presence {

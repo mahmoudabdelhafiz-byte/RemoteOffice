@@ -58,6 +58,15 @@ Status against the plan. Done means built and covered by tests or the browser te
 - [ ] Follow a person with the camera; fly to a room from the chat list
 - [ ] Use the 3D view in the admin layout editor (drag rooms on the 3D floor)
 
+## AI colleagues
+- [x] Admin adds a ReachFits marketing employee (address + office key, checked on add; key stored with Data Protection)
+- [x] Own office in the first free cell; removed with the colleague
+- [x] Door and tile follow its live status (polled every minute); badge for what waits for people
+- [x] Chat instead of knocking (floor plan and 3D); asker's name passed to ReachFits
+- [x] Never moved by coffee time or meetings; can't sign in; not in direct messages
+- [ ] Your avatar walks in and sits with the AI colleague while you chat
+- [ ] Other AI colleague types (any service with the same status/chat API)
+
 ## Phase 5: Unifyri integration
 - [x] Public API v1 with API keys; presence by external id; knocks from Unifyri; call history by project
 - [x] Signed webhooks out (call.ended, knock.accepted) and in (task.assigned, user.created/updated/deactivated)

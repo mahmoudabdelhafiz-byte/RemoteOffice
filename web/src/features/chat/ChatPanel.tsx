@@ -26,7 +26,7 @@ export function ChatPanel() {
     return room ? { type: 'Room', target: room.id, channelId: room.id, name: room.name } : null
   }, [office.call, office.office])
 
-  const people = (office.office?.members ?? []).filter((m) => m.id !== office.me.id)
+  const people = (office.office?.members ?? []).filter((m) => m.id !== office.me.id && !m.isAgent)
 
   useEffect(() => {
     if (!current) return

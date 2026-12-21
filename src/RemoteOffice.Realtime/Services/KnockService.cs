@@ -25,6 +25,7 @@ public sealed class KnockService(
         var from = await store.GetUserAsync(fromUserId, ct) ?? throw new DomainException("Unknown user.");
         var to = await store.GetUserAsync(toUserId, ct);
         if (to is null || !to.IsActive || to.TenantId != from.TenantId) throw new DomainException("That person isn't in your office.");
+        if (to.IsAgent) throw new DomainException($"{to.DisplayName} is an AI colleague: open a chat instead of knocking.");
 
         var now = clock.GetUtcNow();
         var knock = Knock.Create(from.TenantId, from.Id, to.Id, reason, now);

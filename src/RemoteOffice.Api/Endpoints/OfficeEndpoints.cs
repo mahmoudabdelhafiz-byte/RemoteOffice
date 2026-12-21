@@ -11,7 +11,7 @@ using RemoteOffice.Realtime.Services;
 namespace RemoteOffice.Api.Endpoints;
 
 public record MemberDto(Guid Id, string DisplayName, string Email, string? Title, string? AvatarUrl, string TimeZone, bool IsAdmin,
-    string WorkStart, string WorkEnd);
+    string WorkStart, string WorkEnd, bool IsAgent = false);
 
 public record DecorPlacementDto(string ItemKey, SlotType SlotType, int SlotIndex, int Rotation, string? Variant, Guid? AssetId,
     string? ImageUrl, string? LinkUrl, string? Label);
@@ -22,7 +22,7 @@ public record RoomDto(Guid Id, RoomType Type, string Name, Guid? OwnerUserId, in
     bool DoorClosed, int DecorVersion, ThemeDto Theme, IReadOnlyList<DecorPlacementDto> Decor);
 
 public record OfficeDto(Guid Id, string Name, int Columns, bool AllowImageUploads, BrandingDto Branding, IReadOnlyList<RoomDto> Rooms,
-    IReadOnlyList<MemberDto> Members);
+    IReadOnlyList<MemberDto> Members, IReadOnlyList<AgentStatusDto> Agents);
 
 public record LoginRequest(string Email);
 
@@ -46,7 +46,7 @@ public static class OfficeEndpoints
     {
         if (!options.Value.DevLoginEnabled) return TypedResults.Forbid();
         var email = request.Email?.Trim().ToLowerInvariant() ?? "";
-        var user = await db.Users.FirstOrDefaultAsync(u => u.Email == email && u.IsActive);
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Email == email && u.IsActive && !u.IsAgent);
         if (user is null) return TypedResults.NotFound();
         return TypedResults.Ok(new LoginResponse(issuer.Issue(user), ToMember(user)));
     }
@@ -58,7 +58,7 @@ public static class OfficeEndpoints
         return user is null ? TypedResults.NotFound() : TypedResults.Ok(ToMember(user));
     }
 
-    private static async Task<Results<Ok<OfficeDto>, NotFound>> GetOffice(HttpContext http, AppDbContext db)
+    private static async Task<Results<Ok<OfficeDto>, NotFound>> GetOffice(HttpContext http, AppDbContext db, AgentMonitor agents)
     {
         var tenantId = http.User.GetTenantId();
         var tenant = await db.Tenants.FirstAsync(t => t.Id == tenantId);
@@ -77,7 +77,7 @@ public static class OfficeEndpoints
 
         var branding = await BrandingOf(db, tenant, office);
         return TypedResults.Ok(new OfficeDto(office.Id, office.Name, office.Columns, tenant.AllowImageUploads, branding, rooms,
-            members.Select(ToMember).ToList()));
+            members.Select(ToMember).ToList(), agents.StatusesFor(tenantId)));
     }
 
     private static async Task<Results<Ok<IReadOnlyList<WorkTask>>, NotFound>> GetWork(Guid id, HttpContext http, AppDbContext db,
@@ -134,7 +134,7 @@ public static class OfficeEndpoints
     }
 
     public static MemberDto ToMember(User u) => new(u.Id, u.DisplayName, u.Email, u.Title, u.AvatarUrl, u.TimeZone, u.IsAdmin,
-        u.WorkStart.ToString("HH:mm"), u.WorkEnd.ToString("HH:mm"));
+        u.WorkStart.ToString("HH:mm"), u.WorkEnd.ToString("HH:mm"), u.IsAgent);
 
     public static RoomDto ToRoom(Room r, RoomTheme? theme, IReadOnlyList<DecorPlacementDto> decor) => new(
         r.Id, r.Type, r.Name, r.OwnerUserId, r.Capacity, r.X, r.Y, r.Width, r.Height, r.DoorClosed, r.DecorVersion,

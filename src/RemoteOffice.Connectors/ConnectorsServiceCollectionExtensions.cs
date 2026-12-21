@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using RemoteOffice.Connectors.Abstractions;
+using RemoteOffice.Connectors.Agents;
 using RemoteOffice.Connectors.Unifyri;
 using RemoteOffice.Connectors.Webhooks;
 
@@ -26,6 +27,10 @@ public static class ConnectorsServiceCollectionExtensions
         {
             services.AddSingleton<IWorkConnector, NullWorkConnector>();
         }
+
+        // AI colleagues (ReachFits marketing employee): status polling and chat.
+        services.AddHttpClient(ReachFitsAgentClient.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(25));
+        services.AddSingleton<IAgentClient, ReachFitsAgentClient>();
 
         services.AddHttpClient(WebhookPublisher.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(10));
         services.AddSingleton<WebhookPublisher>();

@@ -2,7 +2,7 @@ import { HubConnection, HubConnectionBuilder, HubConnectionState, LogLevel } fro
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react'
 import { api, getToken } from '../api/client'
 import type {
-  Branding, CallJoin, ChannelType, DoorBadge, DoorKnock, GatheringInvite, GatheringStarted, Knock, KnockAnswer, Member, Message, Occupancy, Office, Presence, PresenceStatus, Room,
+  AgentStatus, Branding, CallJoin, ChannelType, DoorBadge, DoorKnock, GatheringInvite, GatheringStarted, Knock, KnockAnswer, Member, Message, Occupancy, Office, Presence, PresenceStatus, Room,
 } from '../api/types'
 
 export interface Notice {
@@ -50,6 +50,7 @@ type Action =
   | { type: 'message'; message: Message; mine: boolean }
   | { type: 'read'; channelId: string }
   | { type: 'badge'; badge: DoorBadge }
+  | { type: 'agent'; status: AgentStatus }
   | { type: 'notice'; notice: Notice }
   | { type: 'dismiss'; id: number }
 
@@ -57,6 +58,10 @@ function reducer(s: State, a: Action): State {
   switch (a.type) {
     case 'office':
       return { ...s, office: a.office }
+    case 'agent':
+      return s.office
+        ? { ...s, office: { ...s.office, agents: [...(s.office.agents ?? []).filter((x) => x.userId !== a.status.userId), a.status] } }
+        : s
     case 'branding':
       return s.office ? { ...s, office: { ...s.office, name: a.branding.officeName, branding: a.branding } } : s
     case 'room':
@@ -126,6 +131,8 @@ function reducer(s: State, a: Action): State {
 interface OfficeApi extends State {
   statusOf: (userId: string) => PresenceStatus
   member: (userId: string) => Member | undefined
+  /** What an AI colleague is doing (undefined for people). */
+  agentStatus: (userId: string) => AgentStatus | undefined
   setStatus: (status: PresenceStatus, minutes?: number) => Promise<void>
   knock: (toUserId: string, reason: string) => Promise<void>
   cancelKnock: () => Promise<void>
@@ -203,6 +210,11 @@ export function OfficeProvider({ me, children }: { me: Member; children: ReactNo
     hub.on('DoorBadge', (b: DoorBadge) => dispatch({ type: 'badge', badge: b }))
     hub.on('DoorKnock', (k: DoorKnock) => dispatch({ type: 'doorKnock', knock: k }))
     hub.on('BrandingChanged', (b: Branding) => dispatch({ type: 'branding', branding: b }))
+    hub.on('AgentStatusChanged', (st: AgentStatus) => dispatch({ type: 'agent', status: st }))
+    // Someone added or removed an AI colleague: load the office again (new member, new room).
+    hub.on('OfficeChanged', () => {
+      api.office().then((o) => !disposed && dispatch({ type: 'office', office: o })).catch(() => undefined)
+    })
     hub.on('GatheringInvite', (i: GatheringInvite) => dispatch({ type: 'invite', invite: i }))
     hub.on('GatheringDeclined', (_id: string, _userId: string, name: string) => notify(`${name} can't join right now.`))
     hub.on('RoomDecorChanged', async (roomId: string) => {
@@ -276,6 +288,7 @@ export function OfficeProvider({ me, children }: { me: Member; children: ReactNo
       ...state,
       statusOf: (id) => state.presence[id]?.status ?? 'Offline',
       member: (id) => members.get(id),
+      agentStatus: (id) => state.office?.agents?.find((a) => a.userId === id),
       setStatus: async (status, minutes) => {
         await invoke('SetStatus', status, minutes ?? null)
       },

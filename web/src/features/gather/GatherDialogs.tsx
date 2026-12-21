@@ -10,7 +10,7 @@ export function CoffeeDialog({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false)
   useEffect(() => dialog.current?.showModal(), [])
 
-  const others = (office.office?.members ?? []).filter((m) => m.id !== office.me.id)
+  const others = (office.office?.members ?? []).filter((m) => m.id !== office.me.id && !m.isAgent)
   const online = others.filter((m) => office.statusOf(m.id) !== 'Offline')
   const free = online.filter((m) => ['Available', 'Away'].includes(office.statusOf(m.id)))
   const lounge = office.office?.rooms.find((r) => r.type === 'Lounge')
@@ -66,7 +66,7 @@ export function MeetingDialog({ onClose, preselect }: { onClose: () => void; pre
   const [busy, setBusy] = useState(false)
   useEffect(() => dialog.current?.showModal(), [])
 
-  const people = (office.office?.members ?? []).filter((m) => m.id !== office.me.id)
+  const people = (office.office?.members ?? []).filter((m) => m.id !== office.me.id && !m.isAgent)
   const room = rooms.find((r) => r.id === roomId)
   const inside = room ? office.occupancy[room.id] ?? [] : []
   const total = new Set([...inside, office.me.id, ...picked]).size

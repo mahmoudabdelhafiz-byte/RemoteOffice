@@ -17,6 +17,7 @@ A virtual office for remote teams. Everyone has their own room on a shared floor
 - **Your company's look.** Admins set the company name, office name, logo and three colours (brand, walls, floor) under *Company look*, with a live preview and five starting palettes. The logo shows in the top bar, on a sign at the top of the floor, in meeting rooms, on the sign-in page, as the browser tab icon, and as a "Company logo" frame people can hang in their office. Colours are checked so text always stays readable. Door status colours stay the same everywhere so they always mean the same thing.
 - **Decorate your office.** Choose from 35 items: plants, bookshelves whose books open links, frames that show your own photos, furniture, window views that change between day and night with your local time, a name plate, and wall and floor styles.
 - **3D view.** One click switches the floor plan to a 3D model of the same office. Turn, move and zoom around it with the mouse or your fingers. Doors swing open or shut with each person's status, people sit at their desks, knockers walk along the hallways and knock with a speech bubble, and people sit at the meeting table or on the lounge sofas. Decoration, window views (day and night by the owner's local time) and the company look carry over. Click someone's office to knock, a shared room to walk in, or your own office to decorate it. The choice is remembered per browser. The 3D code only loads when someone switches to it, so the floor plan stays as light as before, and the 3D view only redraws when something moves (a person walking, a door swinging, the camera turning), so an idle office uses almost no CPU or battery. Phones get fewer pixels and smaller shadows to stay smooth.
+- **AI colleagues.** An admin adds a ReachFits marketing employee under *AI colleagues* with its ReachFits address and office key. It gets its own office: the door follows its status (open at work, half-open off work, closed if ReachFits can't be reached), the tile shows what it's doing and a badge shows what waits for people (drafts, replies, follow-ups). People click *Chat* (or its office in 3D) instead of knocking; ReachFits answers from its own data, can start research ("Contact 5 companies for CardIQ") and learns rules ("Remember: …"). Every email still waits for approval in ReachFits. AI colleagues are never pulled into coffee time or meetings and can't sign in.
 - **Unifyri connection.** Share one login with Unifyri, see a person's current tasks when you knock, log calls to projects, show "new task" badges on doors, and keep members in sync. It runs as a separate product connected through APIs and signed webhooks.
 
 ![The office in a company's own look](docs/screenshots/branded-floor.png)
@@ -110,9 +111,9 @@ This starts the web app, API, PostgreSQL, Redis and LiveKit. Add `--profile turn
 Four layers, all run by CI on every push. See [docs/TESTING.md](docs/TESTING.md).
 
 ```bash
-dotnet test                                   # 52 unit + 18 integration tests
-cd web && npm test                            # 17 web unit tests (3D layout, walking routes, who stands where)
-cd e2e && npm install && npx playwright install chromium && npm test   # 11 browser tests
+dotnet test                                   # 66 unit + 23 integration tests
+cd web && npm test                            # 18 web unit tests (3D layout, walking routes, who stands where)
+cd e2e && npm install && npx playwright install chromium && npm test   # 12 browser tests
 ```
 
 ## Public API for connected products

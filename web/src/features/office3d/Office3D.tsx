@@ -25,6 +25,7 @@ const STATUS_COLOR: Record<PresenceStatus, string> = {
 interface Props {
   onKnock: (userId: string) => void
   onDecorate: (room: Room) => void
+  onChat: (userId: string) => void
 }
 
 /**
@@ -32,7 +33,7 @@ interface Props {
  * people's status, knockers walk to doors along the hallways, and people sit in meeting rooms.
  * Click an office to knock, a shared room to walk in, or your own office to decorate it.
  */
-export default function Office3D({ onKnock, onDecorate }: Props) {
+export default function Office3D({ onKnock, onDecorate, onChat }: Props) {
   const office = useOffice()
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const wrapRef = useRef<HTMLDivElement | null>(null)
@@ -138,7 +139,7 @@ export default function Office3D({ onKnock, onDecorate }: Props) {
       const knock = spot.kind === 'door' ? knockBy.get(userId) : undefined
       list.push({
         id: userId,
-        name: member.displayName,
+        name: member.isAgent ? `${member.displayName} · AI` : member.displayName,
         statusColor: STATUS_COLOR[status],
         spot,
         seat: spot.kind === 'seat' ? seats[userId] ?? 0 : spot.kind === 'inside' ? visitorNumber(spot.roomId, office.occupancy[spot.roomId] ?? [], userId, rooms) : 0,
@@ -163,6 +164,7 @@ export default function Office3D({ onKnock, onDecorate }: Props) {
     if (!owner) return { text: 'Empty office' }
     if (owner.id === office.me.id) return { text: 'Decorate your office', run: () => onDecorate(room) }
     const first = owner.displayName.split(' ')[0]
+    if (owner.isAgent) return { text: `Chat with ${first} (AI colleague)`, run: () => onChat(owner.id) }
     if (office.outgoing?.toUserId === owner.id) return { text: `Knocking on ${first}'s door…` }
     if (office.statusOf(owner.id) === 'Offline') return { text: `${first} is offline` }
     return { text: `Knock on ${first}'s door`, run: () => onKnock(owner.id) }

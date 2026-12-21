@@ -25,6 +25,11 @@ public static class RealtimeServiceCollectionExtensions
         services.AddSingleton<GatheringRegistry>();
         services.AddScoped<GatheringService>();
         services.AddHostedService<OfficeTimersService>();
+
+        // AI colleagues: status from their service on the door, and chat.
+        services.Configure<AgentOptions>(config.GetSection(AgentOptions.Section));
+        services.AddSingleton<AgentMonitor>();
+        services.AddHostedService<AgentPollingService>();
         return services;
     }
 }

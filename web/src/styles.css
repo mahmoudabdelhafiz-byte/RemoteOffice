@@ -544,3 +544,24 @@ a { color: var(--meeting); }
 @media (max-width: 1100px) { .btn-gather { font-size: 0; gap: 0; padding: 0.35rem 0.5rem; } .btn-gather svg { width: 20px; height: 20px; } }
 
 .login-product { font-size: 0.82rem; font-weight: 700; color: var(--brand); letter-spacing: 0.01em; margin-bottom: -0.6rem; }
+
+/* ---------- AI colleagues ---------- */
+.ai-tag {
+  display: inline-block; margin-left: 0.35rem; padding: 0 0.35rem; border-radius: 4px; vertical-align: 0.1em;
+  font-size: 0.68rem; font-weight: 700; letter-spacing: 0.04em; color: var(--brand-ink); background: var(--meeting);
+}
+.room.is-agent .room-head h3::after { content: " · AI colleague"; font-weight: 400; color: var(--ink-soft); font-size: 0.8em; }
+.door-badge.agent-waiting { background: var(--away); color: #fff; }
+.agent-chat, .agents-dialog { width: min(560px, calc(100vw - 2rem)); }
+.agent-chat-log { max-height: 46vh; min-height: 140px; overflow-y: auto; display: flex; flex-direction: column; gap: 0.5rem; }
+.agent-line { margin: 0; padding: 0.5rem 0.7rem; border-radius: 10px; max-width: 85%; white-space: pre-wrap; line-height: 1.4; }
+.agent-line.from-me { align-self: flex-end; background: color-mix(in srgb, var(--brand) 12%, var(--surface)); }
+.agent-line.from-agent { align-self: flex-start; background: color-mix(in srgb, var(--meeting) 12%, var(--surface)); }
+.agent-line.is-typing { color: var(--ink-soft); font-style: italic; }
+.agent-chat textarea { width: 100%; resize: vertical; font: inherit; }
+.muted { color: var(--ink-soft); font-size: 0.88rem; margin: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.agent-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.agent-list li { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.5rem 0.6rem; border: 1px solid var(--rule); border-radius: var(--radius); }
+.agent-form { border: 1px solid var(--rule); border-radius: var(--radius); padding: 0.8rem; display: grid; gap: 0.6rem; }
+.agent-form legend { padding: 0 0.3rem; font-weight: 600; }

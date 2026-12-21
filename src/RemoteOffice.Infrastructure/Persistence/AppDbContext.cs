@@ -41,6 +41,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Title).HasMaxLength(120);
             e.Property(x => x.ExternalId).HasMaxLength(128);
             e.Property(x => x.TimeZone).HasMaxLength(64);
+            e.Property(x => x.AgentBaseUrl).HasMaxLength(300);
+            e.Property(x => x.AgentKeyProtected).HasMaxLength(2000);
             e.Property(x => x.AvatarUrl).HasMaxLength(500);
         });
 

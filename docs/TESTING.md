@@ -4,10 +4,10 @@ Every change is tested before it goes in. There are four layers, and CI runs all
 
 | Layer | What it covers | Where | Run it |
 | --- | --- | --- | --- |
-| Unit tests (52) | Rules on their own: knock states and policy, presence, work hours and time zones, decoration rules, branding colour checks, gathering rules, webhook signatures, LiveKit tokens | `tests/RemoteOffice.UnitTests` | `dotnet test tests/RemoteOffice.UnitTests` |
-| Integration tests (18) | The real API in memory with its own database and several signed-in people on the live connection: knocks, calls, focus queue, chat privacy, coffee time and meetings, branding (admin only), decorating, uploads, public API keys, signed webhooks, and companies kept apart | `tests/RemoteOffice.IntegrationTests` | `dotnet test tests/RemoteOffice.IntegrationTests` |
-| Web unit tests (17) | Browser-side rules on their own: the 3D floor layout (rooms, doors, seats), walking routes that only pass through doors and hallways, and who stands where from live presence | `web/src/**/*.test.ts` | `cd web && npm test` |
-| Browser tests (11) | The whole app in Chromium with several people in separate windows: walking to a door and knocking, Not now, waiting during Focus, chat and unread counts, status on doors, decorating, sitting in a meeting room, coffee time countdown, start meeting, company look, app name, the 3D view (doors, walking, click to knock, remembered choice) | `e2e/tests` | see below |
+| Unit tests (66) | Rules on their own: knock states and policy, presence, work hours and time zones, decoration rules, branding colour checks, gathering rules, webhook signatures, LiveKit tokens | `tests/RemoteOffice.UnitTests` | `dotnet test tests/RemoteOffice.UnitTests` |
+| Integration tests (23) | The real API in memory with its own database and several signed-in people on the live connection: knocks, calls, focus queue, chat privacy, coffee time and meetings, branding (admin only), decorating, uploads, public API keys, signed webhooks, and companies kept apart | `tests/RemoteOffice.IntegrationTests` | `dotnet test tests/RemoteOffice.IntegrationTests` |
+| Web unit tests (18) | Browser-side rules on their own: the 3D floor layout (rooms, doors, seats), walking routes that only pass through doors and hallways, and who stands where from live presence | `web/src/**/*.test.ts` | `cd web && npm test` |
+| Browser tests (12) | The whole app in Chromium with several people in separate windows: walking to a door and knocking, Not now, waiting during Focus, chat and unread counts, status on doors, decorating, sitting in a meeting room, coffee time countdown, start meeting, company look, app name, the 3D view (doors, walking, click to knock, remembered choice), adding and chatting with an AI colleague (against a stand-in ReachFits started by the test) | `e2e/tests` | see below |
 
 Run everything .NET with `dotnet test` from the repository root.
 

@@ -1,4 +1,4 @@
-import type { Branding, CatalogItem, ChannelType, DecorPlacement, Member, Message, Office, Room, Theme, WorkTask } from './types'
+import type { AgentStatus, Branding, CatalogItem, ChannelType, DecorPlacement, Member, Message, Office, Room, Theme, WorkTask } from './types'
 
 const TOKEN_KEY = 'unifyri-office.token'
 
@@ -67,6 +67,11 @@ export const api = {
     request<Room>(`/api/rooms/${roomId}/decor`, { method: 'PUT', body: JSON.stringify({ theme, items }) }),
   saveBranding: (b: Omit<Branding, 'logoUrl'>) =>
     request<Branding>('/api/admin/branding', { method: 'PUT', body: JSON.stringify(b) }),
+  addAgent: (a: { displayName: string; title: string; baseUrl: string; apiKey: string }) =>
+    request<Member>('/api/admin/agents', { method: 'POST', body: JSON.stringify(a) }),
+  removeAgent: (userId: string) => request<void>(`/api/admin/agents/${userId}`, { method: 'DELETE' }),
+  chatWithAgent: (userId: string, message: string) =>
+    request<{ reply: string; status: AgentStatus | null }>(`/api/agents/${userId}/chat`, { method: 'POST', body: JSON.stringify({ message }) }),
   uploadImage: (file: File) => {
     const form = new FormData()
     form.append('file', file)

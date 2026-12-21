@@ -4,7 +4,7 @@ import { useOffice } from '../../realtime/OfficeContext'
 import { WalkLayer } from '../walk/WalkLayer'
 import { RoomTile } from './RoomTile'
 
-export function FloorPlan({ onKnock, onDecorate }: { onKnock: (userId: string) => void; onDecorate: (room: Room) => void }) {
+export function FloorPlan({ onKnock, onDecorate, onChat }: { onKnock: (userId: string) => void; onDecorate: (room: Room) => void; onChat: (userId: string) => void }) {
   const { office } = useOffice()
   // A state ref (not useRef) so the walking layer re-measures once the floor element exists.
   const [floorEl, setFloorEl] = useState<HTMLElement | null>(null)
@@ -20,7 +20,7 @@ export function FloorPlan({ onKnock, onDecorate }: { onKnock: (userId: string) =
         </div>
       </div>
       {office.rooms.map((room) => (
-        <RoomTile key={room.id} room={room} onKnock={onKnock} onDecorate={onDecorate} />
+        <RoomTile key={room.id} room={room} onKnock={onKnock} onDecorate={onDecorate} onChat={onChat} />
       ))}
       <WalkLayer floor={floorEl} />
     </section>

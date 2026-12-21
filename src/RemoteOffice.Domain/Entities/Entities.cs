@@ -38,6 +38,12 @@ public class User
     public bool IsAdmin { get; set; }
     public bool IsActive { get; set; } = true;
 
+    /// <summary>An AI colleague (e.g. a ReachFits marketing employee): no sign-in; status and chat come from its service.</summary>
+    public bool IsAgent { get; set; }
+    public string? AgentBaseUrl { get; set; }
+    /// <summary>The service key, encrypted with ASP.NET Data Protection. Never returned by the API.</summary>
+    public string? AgentKeyProtected { get; set; }
+
     public WorkHours GetWorkHours() => new(WorkStart, WorkEnd, WorkDays, TimeZone);
 }
 

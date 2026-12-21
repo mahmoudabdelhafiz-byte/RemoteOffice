@@ -6,6 +6,8 @@ using System.Threading.Channels;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using RemoteOffice.Connectors.Agents;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.DependencyInjection;
 using RemoteOffice.Api.Endpoints;
@@ -20,6 +22,9 @@ namespace RemoteOffice.IntegrationTests;
 public sealed class OfficeFactory : WebApplicationFactory<Program>
 {
     public const string WebhookSecret = "test-unifyri-webhook-secret";
+    /// <summary>ReachFits stand-in for AI colleagues.</summary>
+    public FakeAgentClient Agents { get; } = new();
+
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "ro-tests-" + Guid.NewGuid().ToString("N"));
 
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
@@ -37,6 +42,8 @@ public sealed class OfficeFactory : WebApplicationFactory<Program>
         builder.UseSetting("Presence:TickSeconds", "1");
         builder.UseSetting("Assets:RootPath", Path.Combine(_dir, "uploads"));
         builder.UseSetting("Connectors:Unifyri:WebhookSecret", WebhookSecret);
+        builder.UseSetting("Agents:PollSeconds", "1");
+        builder.ConfigureTestServices(services => services.AddSingleton<IAgentClient>(Agents));
     }
 
     public async Task<Person> LoginAsync(string email)
@@ -102,7 +109,7 @@ public sealed class Person(OfficeFactory factory, MemberDto user, string token, 
     private static readonly string[] Events =
     [
         "PresenceChanged", "KnockReceived", "KnockAnswered", "KnockClosed", "CallReady", "RoomOccupancyChanged", "MessageCreated",
-        "DoorBadge", "DoorKnock", "BrandingChanged", "GatheringInvite",
+        "DoorBadge", "DoorKnock", "BrandingChanged", "GatheringInvite", "AgentStatusChanged",
     ];
 
     public async Task ConnectAsync()
@@ -112,6 +119,7 @@ public sealed class Person(OfficeFactory factory, MemberDto user, string token, 
             Hub.On<JsonElement>(name, payload => _events.Writer.TryWrite((name, payload)));
         Hub.On<Guid, Guid, string>("GatheringDeclined", (g, u, n) =>
             _events.Writer.TryWrite(("GatheringDeclined", JsonSerializer.SerializeToElement(new { gatheringId = g, userId = u, name = n }))));
+        Hub.On("OfficeChanged", () => _events.Writer.TryWrite(("OfficeChanged", JsonSerializer.SerializeToElement(new { }))));
         Hub.On<Guid, int>("RoomDecorChanged", (room, version) =>
             _events.Writer.TryWrite(("RoomDecorChanged", JsonSerializer.SerializeToElement(new { roomId = room, version }))));
         await Hub.StartAsync();
