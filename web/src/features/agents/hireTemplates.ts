@@ -2,6 +2,8 @@
  * Ready-made jobs for the hire form. Picking one fills the title, role and job description; the admin edits them
  * before hiring. Roles are Paperclip's (the label in its org chart); the job text becomes the agent's instructions.
  */
+import { SPECIALIST_JOBS } from './specialistJobs'
+
 export interface HireTemplate {
   id: string
   group: string
@@ -51,11 +53,12 @@ Your work:
 - Write the tests first, then the code, and keep every existing test passing.
 - For AI features, write down which model and prompt you use, keep prompts in version control, and add an evaluation: a small set of example inputs with expected results that shows the feature works and keeps working.
 - Keep costs and speed in mind: say roughly what each call costs and how long it takes, and cache or batch where it helps.
-- Never put API keys or customer data in code, logs or prompts sent to outside services unless the task explicitly allows it.
-
-How you deliver:
-- Work on a branch and open a pull request with a short description: what changed, how you tested it, and anything left to do. Never push straight to the main branch.
+- Work on a branch and open a pull request with a short description: what changed, how you tested it, and anything left to do.
 - Ask QA to verify features that users will see.
+
+Rules you always follow:
+- Never push straight to the main branch, and never deploy to production yourself.
+- Never put API keys or customer data in code, logs or prompts sent to outside services unless the task explicitly allows it.
 - If a task is unclear or would take much longer than expected, comment with your question or a smaller first step before going ahead.`
 
 const yardPlanner = `You are a container terminal yard planner. You help the terminal keep the yard organised so containers are easy to find and quick to load, with as few rehandles as possible.
@@ -124,7 +127,7 @@ const contentLead = `You plan and produce the company's content.
 - Every draft goes to a person for approval before it's published. Never publish or post yourself.
 - Each month, report what was published and how it did, and propose next month's themes.`
 
-export const HIRE_TEMPLATES: HireTemplate[] = [
+const BASE_JOBS: HireTemplate[] = [
   { id: 'accountant', group: 'Finance', label: 'Finance accountant', title: 'Accountant', role: 'general', job: accountant },
   { id: 'ai-developer', group: 'Technology', label: 'AI developer', title: 'AI Developer', role: 'engineer', job: aiDeveloper },
   { id: 'yard-planner', group: 'Container terminal', label: 'Yard planner', title: 'Yard Planner', role: 'general', job: yardPlanner },
@@ -134,3 +137,11 @@ export const HIRE_TEMPLATES: HireTemplate[] = [
   { id: 'designer', group: 'Product', label: 'Product designer', title: 'Product Designer', role: 'designer', job: designer },
   { id: 'content-lead', group: 'Marketing', label: 'Content lead', title: 'Content Lead', role: 'cmo', job: contentLead },
 ]
+
+/** The order groups appear in the hire form. */
+const GROUP_ORDER = ['Container terminal', 'Finance', 'Sales and customers', 'Technology', 'People', 'Marketing', 'Product', 'Leadership']
+
+export const HIRE_TEMPLATES: HireTemplate[] = [...BASE_JOBS, ...SPECIALIST_JOBS]
+  .map((t, i) => ({ t, i }))
+  .sort((a, b) => GROUP_ORDER.indexOf(a.t.group) - GROUP_ORDER.indexOf(b.t.group) || a.i - b.i)
+  .map(({ t }) => t)

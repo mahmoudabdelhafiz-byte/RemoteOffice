@@ -332,8 +332,8 @@ on the same machine.
 **Connect** in the office: **AI colleagues → Paperclip agents** → address and key → **Find my companies** → pick the
 company → **Connect company**. Every agent gets an office within seconds.
 
-**Hire** from the office: **Hire an AI agent**. *Start from* offers ready-made jobs (finance accountant, AI developer,
-yard planner, vessel planner, CEO, QA engineer, product designer, content lead). Pick the engine (only engines whose
+**Hire** from the office: **Hire an AI agent**. *Start from* offers 26 ready-made jobs (container terminal, finance, sales and
+customers, technology, people, marketing). Pick the engine (only engines whose
 keys are set work) and a monthly budget. If the Paperclip company requires approval for hires, the new agent's door
 says so until a board member approves it in Paperclip.
 

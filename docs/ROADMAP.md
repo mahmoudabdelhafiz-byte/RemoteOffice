@@ -77,6 +77,8 @@ Status against the plan. Done means built and covered by tests or the browser te
 - [x] Paperclip's hire approval respected (door: waiting for approval); budget stops shown on the door
 - [x] Read and change an agent's job (instructions file, versioned in Paperclip)
 - [x] Ready-made jobs in the hire form (accountant, AI developer, yard planner, vessel planner, CEO, QA, designer, content lead) and a role picker
+- [x] 18 more specialist jobs: terminal (berth, gate, equipment, operations control, EDI, billing, HSE), sales, support, recruiting, project management, DevOps, security, application support, data, finance, social media
+- [ ] Work schedules from the office (repeating tasks in Paperclip)
 - [ ] Draft a job description from one line (e.g. by the CEO agent) before hiring
 - [ ] Use Paperclip's live events stream instead of polling
 - [ ] Unifyri tickets and Paperclip tasks kept in step (Unifyri as Paperclip's ticket system)
