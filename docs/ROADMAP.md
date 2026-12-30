@@ -67,6 +67,16 @@ Status against the plan. Done means built and covered by tests or the browser te
 - [ ] Your avatar walks in and sits with the AI colleague while you chat
 - [ ] Other AI colleague types (any service with the same status/chat API)
 
+## Paperclip agents
+- [x] Admin connects a Paperclip company (address + user API key, companies listed to pick from; key stored with Data Protection)
+- [x] Every agent gets an office; new hires get one and terminated agents lose theirs on the next sync
+- [x] Door follows live work: shut with the task while working, open when free, half-open when paused/setting up/in error, closed when unreachable
+- [x] Chat as comments on a per-person chat ticket (wakes the agent); replies shown as they arrive
+- [x] Give an agent a task from its chat; admins pause and resume agents
+- [ ] Use Paperclip's live events stream instead of polling
+- [ ] Unifyri tickets and Paperclip tasks kept in step (Unifyri as Paperclip's ticket system)
+- [ ] Agents join meetings in a meeting room and report on their work
+
 ## Phase 5: Unifyri integration
 - [x] Public API v1 with API keys; presence by external id; knocks from Unifyri; call history by project
 - [x] Signed webhooks out (call.ended, knock.accepted) and in (task.assigned, user.created/updated/deactivated)

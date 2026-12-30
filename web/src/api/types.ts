@@ -18,6 +18,27 @@ export interface Member {
   workEnd: string
   /** An AI colleague (e.g. a ReachFits marketing employee): you chat with it instead of knocking. */
   isAgent?: boolean
+  /** Where an AI colleague runs: 'reachfits' (answers at once) or 'paperclip' (replies on its ticket in its own time). */
+  agentSource?: 'reachfits' | 'paperclip' | null
+}
+
+export interface PaperclipCompany {
+  id: string
+  name: string
+}
+
+export interface PaperclipLink {
+  baseUrl: string
+  companyId: string
+  companyName: string
+  connectedAt: string
+  agents: number
+}
+
+export interface AgentChatLine {
+  from: 'me' | 'agent'
+  text: string
+  at: string
 }
 
 /** What an AI colleague is doing. state: off, working, waiting_for_you, idle or unreachable. */

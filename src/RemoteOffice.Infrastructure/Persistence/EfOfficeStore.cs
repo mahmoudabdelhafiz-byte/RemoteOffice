@@ -10,7 +10,7 @@ public sealed class EfOfficeStore(AppDbContext db) : IOfficeStore
         db.Users.FirstOrDefaultAsync(u => u.Id == userId, ct);
 
     public async Task<IReadOnlyList<User>> GetAgentsAsync(CancellationToken ct = default) =>
-        await db.Users.Where(u => u.IsAgent && u.IsActive).ToListAsync(ct);
+        await db.Users.Where(u => u.IsAgent && u.IsActive && u.PaperclipAgentId == null).ToListAsync(ct);
 
     public async Task<IReadOnlyList<User>> GetUsersAsync(Guid tenantId, CancellationToken ct = default) =>
         await db.Users.Where(u => u.TenantId == tenantId && u.IsActive).OrderBy(u => u.DisplayName).ToListAsync(ct);

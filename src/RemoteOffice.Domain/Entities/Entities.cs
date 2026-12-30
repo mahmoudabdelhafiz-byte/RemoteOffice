@@ -43,6 +43,8 @@ public class User
     public string? AgentBaseUrl { get; set; }
     /// <summary>The service key, encrypted with ASP.NET Data Protection. Never returned by the API.</summary>
     public string? AgentKeyProtected { get; set; }
+    /// <summary>Set for an agent run in Paperclip: its agent id there. Its status and chat go through the tenant's <see cref="PaperclipLink"/>.</summary>
+    public string? PaperclipAgentId { get; set; }
 
     public WorkHours GetWorkHours() => new(WorkStart, WorkEnd, WorkDays, TimeZone);
 }
@@ -148,4 +150,17 @@ public class ApiClient
     /// <summary>SHA-256 hash (hex) of the API key. The key itself is never stored.</summary>
     public string KeyHash { get; set; } = "";
     public bool IsActive { get; set; } = true;
+}
+
+/// <summary>A tenant's connection to a Paperclip company: each of its agents gets an office.</summary>
+public class PaperclipLink
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid TenantId { get; set; }
+    public string BaseUrl { get; set; } = "";
+    /// <summary>The Paperclip user API key, encrypted with ASP.NET Data Protection. Never returned by the API.</summary>
+    public string KeyProtected { get; set; } = "";
+    public string CompanyId { get; set; } = "";
+    public string CompanyName { get; set; } = "";
+    public DateTimeOffset ConnectedAt { get; set; }
 }

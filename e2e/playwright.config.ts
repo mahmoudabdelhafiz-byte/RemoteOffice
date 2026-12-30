@@ -38,6 +38,7 @@ export default defineConfig({
         Database__Provider: 'Sqlite',
         ConnectionStrings__Default: `Data Source=${db}`,
         Presence__TickSeconds: '1',
+        Paperclip__PollSeconds: '1',
         Cors__Origins__0: `http://localhost:${WEB_PORT}`,
         DOTNET_NOLOGO: '1',
       },

@@ -74,6 +74,32 @@ public sealed class AgentMonitor(
         if (changed) await group.AgentStatusChanged(dto);
     }
 
+    /// <summary>Shows a status worked out elsewhere (Paperclip agents) on the door and tells everyone.</summary>
+    public Task PublishAsync(User agent, PresenceStatus status, string state, string activity) =>
+        ApplyAsync(agent, new AgentStatusDto(agent.Id, state, activity, 0, 0, 0), now =>
+        {
+            presence.Connect(agent.TenantId, agent.Id, Connection, now);
+            presence.SetStatus(agent.Id, status, null, now);
+            presence.Activity(agent.Id, now);
+        });
+
+    /// <summary>The agent's service can't be reached: door closed (Offline).</summary>
+    public Task UnreachableAsync(User agent) =>
+        ApplyAsync(agent, new AgentStatusDto(agent.Id, "unreachable", "Can't reach its service right now", 0, 0, 0),
+            now => presence.Disconnect(agent.Id, Connection, now));
+
+    private async Task ApplyAsync(User agent, AgentStatusDto dto, Action<DateTimeOffset> update)
+    {
+        var before = presence.GetStatus(agent.Id);
+        update(clock.GetUtcNow());
+        var after = presence.GetStatus(agent.Id);
+        var group = hub.Clients.Group(Groups.Tenant(agent.TenantId));
+        if (after != before) await group.PresenceChanged(new PresenceDto(agent.Id, after, null));
+        var changed = !_statuses.TryGetValue(agent.Id, out var old) || old.Status != dto;
+        _statuses[agent.Id] = (agent.TenantId, dto);
+        if (changed) await group.AgentStatusChanged(dto);
+    }
+
     public async Task ForgetAsync(User agent)
     {
         presence.Disconnect(agent.Id, Connection, clock.GetUtcNow());

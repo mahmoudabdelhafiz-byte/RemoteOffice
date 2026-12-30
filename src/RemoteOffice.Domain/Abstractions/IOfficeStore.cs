@@ -10,7 +10,7 @@ public interface IOfficeStore
 {
     Task<User?> GetUserAsync(Guid userId, CancellationToken ct = default);
     Task<IReadOnlyList<User>> GetUsersAsync(Guid tenantId, CancellationToken ct = default);
-    /// <summary>Active AI colleagues in every company.</summary>
+    /// <summary>Active ReachFits AI colleagues in every company (Paperclip agents are kept up by their own sync).</summary>
     Task<IReadOnlyList<User>> GetAgentsAsync(CancellationToken ct = default);
     Task<Room?> GetRoomAsync(Guid roomId, CancellationToken ct = default);
     Task<IReadOnlyList<Room>> GetRoomsAsync(Guid tenantId, CancellationToken ct = default);

@@ -31,6 +31,8 @@ public static class ConnectorsServiceCollectionExtensions
         // AI colleagues (ReachFits marketing employee): status polling and chat.
         services.AddHttpClient(ReachFitsAgentClient.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(25));
         services.AddSingleton<IAgentClient, ReachFitsAgentClient>();
+        services.AddHttpClient(PaperclipClient.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(20));
+        services.AddSingleton<IPaperclipClient, PaperclipClient>();
 
         services.AddHttpClient(WebhookPublisher.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(10));
         services.AddSingleton<WebhookPublisher>();

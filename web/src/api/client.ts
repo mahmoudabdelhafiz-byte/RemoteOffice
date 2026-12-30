@@ -1,4 +1,4 @@
-import type { AgentStatus, Branding, CatalogItem, ChannelType, DecorPlacement, Member, Message, Office, Room, Theme, WorkTask } from './types'
+import type { AgentChatLine, AgentStatus, PaperclipCompany, PaperclipLink, Branding, CatalogItem, ChannelType, DecorPlacement, Member, Message, Office, Room, Theme, WorkTask } from './types'
 
 const TOKEN_KEY = 'unifyri-office.token'
 
@@ -71,7 +71,25 @@ export const api = {
     request<Member>('/api/admin/agents', { method: 'POST', body: JSON.stringify(a) }),
   removeAgent: (userId: string) => request<void>(`/api/admin/agents/${userId}`, { method: 'DELETE' }),
   chatWithAgent: (userId: string, message: string) =>
-    request<{ reply: string; status: AgentStatus | null }>(`/api/agents/${userId}/chat`, { method: 'POST', body: JSON.stringify({ message }) }),
+    request<{ reply: string | null; status: AgentStatus | null; pending: boolean }>(`/api/agents/${userId}/chat`, { method: 'POST', body: JSON.stringify({ message }) }),
+  agentMessages: (userId: string) => request<AgentChatLine[]>(`/api/agents/${userId}/messages`),
+  paperclipCompanies: (c: { baseUrl: string; apiKey: string }) =>
+    request<PaperclipCompany[]>('/api/admin/paperclip/companies', { method: 'POST', body: JSON.stringify(c) }),
+  paperclipLink: async (): Promise<PaperclipLink | null> => {
+    try {
+      return await request<PaperclipLink>('/api/admin/paperclip')
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 404) return null
+      throw err
+    }
+  },
+  connectPaperclip: (c: { baseUrl: string; apiKey: string; companyId: string }) =>
+    request<PaperclipLink>('/api/admin/paperclip', { method: 'PUT', body: JSON.stringify(c) }),
+  disconnectPaperclip: () => request<void>('/api/admin/paperclip', { method: 'DELETE' }),
+  pausePaperclipAgent: (userId: string) => request<void>(`/api/admin/paperclip/agents/${userId}/pause`, { method: 'POST' }),
+  resumePaperclipAgent: (userId: string) => request<void>(`/api/admin/paperclip/agents/${userId}/resume`, { method: 'POST' }),
+  givePaperclipTask: (userId: string, title: string) =>
+    request<{ id: string; identifier: string; title: string }>(`/api/paperclip/agents/${userId}/tasks`, { method: 'POST', body: JSON.stringify({ title }) }),
   uploadImage: (file: File) => {
     const form = new FormData()
     form.append('file', file)

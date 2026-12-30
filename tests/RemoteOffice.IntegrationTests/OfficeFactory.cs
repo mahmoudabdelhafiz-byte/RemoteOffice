@@ -24,6 +24,8 @@ public sealed class OfficeFactory : WebApplicationFactory<Program>
     public const string WebhookSecret = "test-unifyri-webhook-secret";
     /// <summary>ReachFits stand-in for AI colleagues.</summary>
     public FakeAgentClient Agents { get; } = new();
+    /// <summary>Paperclip stand-in: a company of AI agents.</summary>
+    public FakePaperclipClient Paperclip { get; } = new();
 
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "ro-tests-" + Guid.NewGuid().ToString("N"));
 
@@ -43,7 +45,12 @@ public sealed class OfficeFactory : WebApplicationFactory<Program>
         builder.UseSetting("Assets:RootPath", Path.Combine(_dir, "uploads"));
         builder.UseSetting("Connectors:Unifyri:WebhookSecret", WebhookSecret);
         builder.UseSetting("Agents:PollSeconds", "1");
-        builder.ConfigureTestServices(services => services.AddSingleton<IAgentClient>(Agents));
+        builder.UseSetting("Paperclip:PollSeconds", "1");
+        builder.ConfigureTestServices(services =>
+        {
+            services.AddSingleton<IAgentClient>(Agents);
+            services.AddSingleton<IPaperclipClient>(Paperclip);
+        });
     }
 
     public async Task<Person> LoginAsync(string email)

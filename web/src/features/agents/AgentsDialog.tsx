@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { api, ApiError } from '../../api/client'
 import { useOffice } from '../../realtime/OfficeContext'
 import { activityText } from './agentText'
+import { PaperclipSection } from './PaperclipSection'
 
-/** Admins add an AI colleague (a ReachFits marketing employee) with its own office, or remove one. */
+/** Admins add AI colleagues with their own offices: a ReachFits marketing employee, or a whole Paperclip company. */
 export function AgentsDialog({ onClose }: { onClose: () => void }) {
   const office = useOffice()
   const dialog = useRef<HTMLDialogElement>(null)
@@ -14,7 +15,7 @@ export function AgentsDialog({ onClose }: { onClose: () => void }) {
     dialog.current?.showModal()
   }, [])
 
-  const agents = (office.office?.members ?? []).filter((m) => m.isAgent)
+  const agents = (office.office?.members ?? []).filter((m) => m.isAgent && m.agentSource !== 'paperclip')
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [k]: e.target.value })
 
   const add = async (e: React.FormEvent) => {
@@ -64,6 +65,8 @@ export function AgentsDialog({ onClose }: { onClose: () => void }) {
             ))}
           </ul>
         )}
+
+        <PaperclipSection />
 
         <fieldset className="agent-form">
           <legend>Add a ReachFits marketing employee</legend>

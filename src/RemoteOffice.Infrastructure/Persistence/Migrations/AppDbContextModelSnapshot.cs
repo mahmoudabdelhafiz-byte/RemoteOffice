@@ -304,6 +304,46 @@ namespace RemoteOffice.Infrastructure.Persistence.Migrations
                     b.ToTable("Offices");
                 });
 
+            modelBuilder.Entity("RemoteOffice.Domain.Entities.PaperclipLink", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("BaseUrl")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("CompanyId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("CompanyName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTimeOffset>("ConnectedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("KeyProtected")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId")
+                        .IsUnique();
+
+                    b.ToTable("PaperclipLinks");
+                });
+
             modelBuilder.Entity("RemoteOffice.Domain.Entities.PresenceLog", b =>
                 {
                     b.Property<long>("Id")
@@ -548,6 +588,10 @@ namespace RemoteOffice.Infrastructure.Persistence.Migrations
 
                     b.Property<bool>("IsAgent")
                         .HasColumnType("boolean");
+
+                    b.Property<string>("PaperclipAgentId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
 
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid");

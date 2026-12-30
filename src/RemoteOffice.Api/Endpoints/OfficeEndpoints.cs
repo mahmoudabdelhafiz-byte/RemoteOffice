@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using RemoteOffice.Api.Auth;
 using RemoteOffice.Connectors.Abstractions;
 using RemoteOffice.Domain.Entities;
+using RemoteOffice.Domain.Rules;
 using RemoteOffice.Infrastructure.Persistence;
 using RemoteOffice.Realtime;
 using RemoteOffice.Realtime.Services;
@@ -11,7 +12,7 @@ using RemoteOffice.Realtime.Services;
 namespace RemoteOffice.Api.Endpoints;
 
 public record MemberDto(Guid Id, string DisplayName, string Email, string? Title, string? AvatarUrl, string TimeZone, bool IsAdmin,
-    string WorkStart, string WorkEnd, bool IsAgent = false);
+    string WorkStart, string WorkEnd, bool IsAgent = false, string? AgentSource = null);
 
 public record DecorPlacementDto(string ItemKey, SlotType SlotType, int SlotIndex, int Rotation, string? Variant, Guid? AssetId,
     string? ImageUrl, string? LinkUrl, string? Label);
@@ -134,7 +135,8 @@ public static class OfficeEndpoints
     }
 
     public static MemberDto ToMember(User u) => new(u.Id, u.DisplayName, u.Email, u.Title, u.AvatarUrl, u.TimeZone, u.IsAdmin,
-        u.WorkStart.ToString("HH:mm"), u.WorkEnd.ToString("HH:mm"), u.IsAgent);
+        u.WorkStart.ToString("HH:mm"), u.WorkEnd.ToString("HH:mm"), u.IsAgent,
+        !u.IsAgent ? null : u.PaperclipAgentId is null ? "reachfits" : PaperclipRules.Source);
 
     public static RoomDto ToRoom(Room r, RoomTheme? theme, IReadOnlyList<DecorPlacementDto> decor) => new(
         r.Id, r.Type, r.Name, r.OwnerUserId, r.Capacity, r.X, r.Y, r.Width, r.Height, r.DoorClosed, r.DecorVersion,

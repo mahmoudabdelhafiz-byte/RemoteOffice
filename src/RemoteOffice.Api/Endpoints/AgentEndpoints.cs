@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using RemoteOffice.Api.Auth;
+using RemoteOffice.Api.Paperclip;
 using RemoteOffice.Connectors.Agents;
 using RemoteOffice.Domain.Entities;
 using RemoteOffice.Domain.Rules;
@@ -18,7 +19,8 @@ public record AddAgentRequest(string DisplayName, string? Title, string BaseUrl,
 
 public record AgentChatRequest(string Message);
 
-public record AgentChatResponse(string Reply, AgentStatusDto? Status);
+/// <param name="Pending">True when the answer comes later (Paperclip agents reply in their own time; read it from /messages).</param>
+public record AgentChatResponse(string? Reply, AgentStatusDto? Status, bool Pending = false);
 
 /// <summary>
 /// AI colleagues: an admin adds one (for example a ReachFits marketing employee) and it gets its own office.
@@ -31,7 +33,9 @@ public static class AgentEndpoints
         var admin = app.MapGroup("/api/admin/agents").RequireAuthorization(AuthPolicies.Admin);
         admin.MapPost("", AddAgent);
         admin.MapDelete("/{userId:guid}", RemoveAgent);
-        app.MapGroup("/api/agents").RequireAuthorization().MapPost("/{userId:guid}/chat", Chat);
+        var agents = app.MapGroup("/api/agents").RequireAuthorization();
+        agents.MapPost("/{userId:guid}/chat", Chat);
+        agents.MapGet("/{userId:guid}/messages", Messages);
     }
 
     private static async Task<Results<Ok<MemberDto>, ValidationProblem>> AddAgent(AddAgentRequest request, HttpContext http,
@@ -58,40 +62,62 @@ public static class AgentEndpoints
             return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["apiKey"] = [$"Couldn't connect: {why}."] });
         }
 
-        var office = await db.Offices.Include(o => o.Rooms).FirstAsync(o => o.TenantId == tenantId, ct);
         var adminUser = await db.Users.FirstAsync(u => u.Id == http.User.GetUserId(), ct);
         var agent = new User
         {
             TenantId = tenantId,
-            Email = $"agent-{Guid.NewGuid():N}@ai.unifyri-office",
             DisplayName = name,
             Title = string.IsNullOrWhiteSpace(request.Title) ? status.Title : request.Title.Trim(),
             TimeZone = adminUser.TimeZone,
-            IsAgent = true,
             AgentBaseUrl = baseUrl,
             AgentKeyProtected = monitor.Protect(key),
         };
-        var (x, y) = FloorPlanRules.FirstFreeCell(office.Rooms.Select(r => (r.X, r.Y, r.Width, r.Height)), office.Columns);
+        await AddWithOfficeAsync(db, agent, ct);
+        await db.SaveChangesAsync(ct);
+
+        await monitor.RefreshAsync(agent, status, ct);
+        await hub.Clients.Group(Groups.Tenant(tenantId)).OfficeChanged();
+        return TypedResults.Ok(OfficeEndpoints.ToMember(agent));
+    }
+
+    /// <summary>Adds an AI colleague (not yet saved) with a one-cell private office in the first free cell.</summary>
+    public static async Task AddWithOfficeAsync(AppDbContext db, User agent, CancellationToken ct)
+    {
+        agent.IsAgent = true;
+        if (string.IsNullOrEmpty(agent.Email)) agent.Email = $"agent-{Guid.NewGuid():N}@ai.unifyri-office";
+        var office = await db.Offices.Include(o => o.Rooms).FirstAsync(o => o.TenantId == agent.TenantId, ct);
+        var taken = office.Rooms.Select(r => (r.X, r.Y, r.Width, r.Height))
+            .Concat(db.Rooms.Local.Where(r => r.OfficeId == office.Id && db.Entry(r).State == EntityState.Added)
+                .Select(r => (r.X, r.Y, r.Width, r.Height)))
+            .Distinct();
+        var (x, y) = FloorPlanRules.FirstFreeCell(taken, office.Columns);
         var roomId = Guid.NewGuid();
         db.Users.Add(agent);
         db.Rooms.Add(new Room
         {
             Id = roomId,
             OfficeId = office.Id,
-            TenantId = tenantId,
+            TenantId = agent.TenantId,
             Type = RoomType.Private,
-            Name = $"{name.Split(' ')[0]}'s office",
+            Name = $"{agent.DisplayName.Split(' ')[0]}'s office",
             OwnerUserId = agent.Id,
             X = x,
             Y = y,
             Capacity = 6,
             LiveKitRoomName = $"room-{roomId:N}",
         });
-        await db.SaveChangesAsync(ct);
+    }
 
-        await monitor.RefreshAsync(agent, status, ct);
-        await hub.Clients.Group(Groups.Tenant(tenantId)).OfficeChanged();
-        return TypedResults.Ok(OfficeEndpoints.ToMember(agent));
+    /// <summary>Deactivates an AI colleague and removes its office (not yet saved).</summary>
+    public static async Task RemoveWithOfficeAsync(AppDbContext db, User agent, CancellationToken ct)
+    {
+        agent.IsActive = false;
+        agent.AgentKeyProtected = null;
+        var rooms = await db.Rooms.Where(r => r.OwnerUserId == agent.Id).ToListAsync(ct);
+        var roomIds = rooms.Select(r => r.Id).ToList();
+        db.RoomDecor.RemoveRange(db.RoomDecor.Where(d => roomIds.Contains(d.RoomId)));
+        db.RoomThemes.RemoveRange(db.RoomThemes.Where(t => roomIds.Contains(t.RoomId)));
+        db.Rooms.RemoveRange(rooms);
     }
 
     private static async Task<Results<NoContent, NotFound>> RemoveAgent(Guid userId, HttpContext http, AppDbContext db,
@@ -101,13 +127,7 @@ public static class AgentEndpoints
         var agent = await db.Users.FirstOrDefaultAsync(u => u.Id == userId && u.TenantId == tenantId && u.IsAgent && u.IsActive, ct);
         if (agent is null) return TypedResults.NotFound();
 
-        agent.IsActive = false;
-        agent.AgentKeyProtected = null;
-        var rooms = await db.Rooms.Where(r => r.OwnerUserId == agent.Id).ToListAsync(ct);
-        var roomIds = rooms.Select(r => r.Id).ToList();
-        db.RoomDecor.RemoveRange(db.RoomDecor.Where(d => roomIds.Contains(d.RoomId)));
-        db.RoomThemes.RemoveRange(db.RoomThemes.Where(t => roomIds.Contains(t.RoomId)));
-        db.Rooms.RemoveRange(rooms);
+        await RemoveWithOfficeAsync(db, agent, ct);
         await db.SaveChangesAsync(ct);
 
         await monitor.ForgetAsync(agent);
@@ -116,7 +136,8 @@ public static class AgentEndpoints
     }
 
     private static async Task<Results<Ok<AgentChatResponse>, NotFound, BadRequest<string>, ProblemHttpResult>> Chat(Guid userId,
-        AgentChatRequest request, HttpContext http, AppDbContext db, IAgentClient client, AgentMonitor monitor, CancellationToken ct)
+        AgentChatRequest request, HttpContext http, AppDbContext db, IAgentClient client, AgentMonitor monitor,
+        IPaperclipClient paperclip, PaperclipSync sync, CancellationToken ct)
     {
         var tenantId = http.User.GetTenantId();
         var agent = await db.Users.FirstOrDefaultAsync(u => u.Id == userId && u.TenantId == tenantId && u.IsAgent && u.IsActive, ct);
@@ -124,6 +145,22 @@ public static class AgentEndpoints
         var message = (request.Message ?? "").Trim();
         if (message.Length == 0) return TypedResults.BadRequest("Write a message first.");
         if (message.Length > AgentRules.MaxMessageLength) return TypedResults.BadRequest("That message is too long.");
+
+        if (agent.PaperclipAgentId is not null)
+        {
+            if (await PaperclipEndpoints.FindAgentAsync(db, tenantId, userId, ct) is not var (pcAgent, link)) return TypedResults.NotFound();
+            var me = await db.Users.FirstAsync(u => u.Id == http.User.GetUserId(), ct);
+            try
+            {
+                await PaperclipEndpoints.ChatAsync(paperclip, sync, link, pcAgent, me, message, ct);
+            }
+            catch (AgentUnavailableException)
+            {
+                return PaperclipEndpoints.Unreachable(agent);
+            }
+            var current = monitor.StatusesFor(tenantId).FirstOrDefault(s => s.UserId == agent.Id);
+            return TypedResults.Ok(new AgentChatResponse(null, current, Pending: true));
+        }
 
         var asker = await db.Users.Where(u => u.Id == http.User.GetUserId()).Select(u => u.DisplayName).FirstAsync(ct);
         try
@@ -137,6 +174,25 @@ public static class AgentEndpoints
         {
             return TypedResults.Problem($"{agent.DisplayName} can't be reached right now. Try again in a minute.",
                 statusCode: StatusCodes.Status502BadGateway);
+        }
+    }
+
+    /// <summary>Your conversation with an AI colleague, oldest first. ReachFits colleagues answer at once, so there is none to load.</summary>
+    private static async Task<Results<Ok<IReadOnlyList<AgentChatLineDto>>, NotFound, ProblemHttpResult>> Messages(Guid userId,
+        HttpContext http, AppDbContext db, IPaperclipClient paperclip, PaperclipSync sync, CancellationToken ct)
+    {
+        var tenantId = http.User.GetTenantId();
+        var agent = await db.Users.FirstOrDefaultAsync(u => u.Id == userId && u.TenantId == tenantId && u.IsAgent && u.IsActive, ct);
+        if (agent is null) return TypedResults.NotFound();
+        if (agent.PaperclipAgentId is null) return TypedResults.Ok<IReadOnlyList<AgentChatLineDto>>([]);
+        if (await PaperclipEndpoints.FindAgentAsync(db, tenantId, userId, ct) is not var (pcAgent, link)) return TypedResults.NotFound();
+        try
+        {
+            return TypedResults.Ok(await PaperclipEndpoints.ChatHistoryAsync(paperclip, sync, link, pcAgent, http.User.GetUserId(), ct));
+        }
+        catch (AgentUnavailableException)
+        {
+            return PaperclipEndpoints.Unreachable(agent);
         }
     }
 }

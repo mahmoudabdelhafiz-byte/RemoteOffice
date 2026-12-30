@@ -20,6 +20,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<RoomDecor> RoomDecor => Set<RoomDecor>();
     public DbSet<RoomTheme> RoomThemes => Set<RoomTheme>();
     public DbSet<Asset> Assets => Set<Asset>();
+    public DbSet<PaperclipLink> PaperclipLinks => Set<PaperclipLink>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -43,7 +44,17 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.TimeZone).HasMaxLength(64);
             e.Property(x => x.AgentBaseUrl).HasMaxLength(300);
             e.Property(x => x.AgentKeyProtected).HasMaxLength(2000);
+            e.Property(x => x.PaperclipAgentId).HasMaxLength(64);
             e.Property(x => x.AvatarUrl).HasMaxLength(500);
+        });
+
+        b.Entity<PaperclipLink>(e =>
+        {
+            e.HasIndex(x => x.TenantId).IsUnique();
+            e.Property(x => x.BaseUrl).HasMaxLength(300);
+            e.Property(x => x.KeyProtected).HasMaxLength(2000);
+            e.Property(x => x.CompanyId).HasMaxLength(64);
+            e.Property(x => x.CompanyName).HasMaxLength(200);
         });
 
         b.Entity<Office>(e =>
