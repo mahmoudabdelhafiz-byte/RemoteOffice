@@ -3,6 +3,7 @@ import { api, ApiError } from '../../api/client'
 import type { PaperclipCompany, PaperclipLink } from '../../api/types'
 import { useOffice } from '../../realtime/OfficeContext'
 import { activityText } from './agentText'
+import { AgentJobEditor, HireAgentForm } from './HireAgentForm'
 
 const message = (err: unknown) => (err instanceof ApiError ? err.message : 'Something went wrong. Try again.')
 
@@ -17,6 +18,8 @@ export function PaperclipSection() {
   const [companies, setCompanies] = useState<PaperclipCompany[] | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  /** 'hire' = the hire form; an agent's userId = editing its job. */
+  const [panel, setPanel] = useState<string | null>(null)
 
   useEffect(() => {
     api.paperclipLink().then(setLink, () => setLink(null))
@@ -64,6 +67,11 @@ export function PaperclipSection() {
   const toggle = (id: string, paused: boolean) =>
     run(() => (paused ? api.resumePaperclipAgent(id) : api.pausePaperclipAgent(id)))
 
+  const closePanel = (text: string) => {
+    setPanel(null)
+    if (text) office.notify(text, 'good')
+  }
+
   if (link === undefined) return null
 
   return (
@@ -79,22 +87,32 @@ export function PaperclipSection() {
             <ul className="agent-list">
               {agents.map((a) => {
                 const status = office.agentStatus(a.id)
-                const paused = status?.state === 'off'
+                const paused = status?.state === 'off' || status?.state === 'budget'
                 return (
                   <li key={a.id}>
                     <div>
                       <strong>{a.displayName}</strong> <span className="ai-tag">AI</span>
                       <span className="status-text"> · {activityText(status)}</span>
                     </div>
-                    <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => void toggle(a.id, paused)}>
-                      {paused ? 'Resume' : 'Pause'}
-                    </button>
+                    <span className="agent-actions">
+                      <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => setPanel(a.id)}>Job</button>
+                      <button type="button" className="btn btn-quiet" disabled={busy || status?.state === 'waiting'} onClick={() => void toggle(a.id, paused)}>
+                        {paused ? 'Resume' : 'Pause'}
+                      </button>
+                    </span>
                   </li>
                 )
               })}
             </ul>
           )}
-          <button type="button" className="btn btn-quiet" disabled={busy} onClick={disconnect}>Disconnect Paperclip</button>
+          {panel === 'hire' && <HireAgentForm onDone={closePanel} />}
+          {panel && panel !== 'hire' && (
+            <AgentJobEditor key={panel} userId={panel} name={agents.find((a) => a.id === panel)?.displayName ?? 'Agent'} onDone={closePanel} />
+          )}
+          <div className="hire-actions">
+            <button type="button" className="btn btn-quiet" disabled={busy} onClick={disconnect}>Disconnect Paperclip</button>
+            {panel !== 'hire' && <button type="button" className="btn btn-knock" onClick={() => setPanel('hire')}>Hire an AI agent</button>}
+          </div>
         </>
       ) : (
         <>

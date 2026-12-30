@@ -136,7 +136,7 @@ public sealed class PaperclipSync(
         foreach (var a in agents)
         {
             if (!byRemoteId.TryGetValue(a.Id, out var u)) continue;
-            var state = PaperclipRules.StateFor(a.Status, a.LifecycleState);
+            var state = PaperclipRules.StateFor(a.Status, a.LifecycleState, a.PauseReason);
             var task = state == "working" ? await TaskOfAsync(link, runs.FirstOrDefault(r => r.AgentId == a.Id), ct) : null;
             await monitor.PublishAsync(u, PaperclipRules.PresenceFor(state), state,
                 PaperclipRules.ActivityFor(state, task?.Identifier, task?.Title));

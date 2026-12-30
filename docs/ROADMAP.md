@@ -73,6 +73,10 @@ Status against the plan. Done means built and covered by tests or the browser te
 - [x] Door follows live work: shut with the task while working, open when free, half-open when paused/setting up/in error, closed when unreachable
 - [x] Chat as comments on a per-person chat ticket (wakes the agent); replies shown as they arrive
 - [x] Give an agent a task from its chat; admins pause and resume agents
+- [x] Hire an agent from the office: name, title, manager, job in plain words (its instructions file), engine or a teammate's setup, monthly budget
+- [x] Paperclip's hire approval respected (door: waiting for approval); budget stops shown on the door
+- [x] Read and change an agent's job (instructions file, versioned in Paperclip)
+- [ ] Draft a job description from one line (e.g. by the CEO agent) before hiring
 - [ ] Use Paperclip's live events stream instead of polling
 - [ ] Unifyri tickets and Paperclip tasks kept in step (Unifyri as Paperclip's ticket system)
 - [ ] Agents join meetings in a meeting room and report on their work

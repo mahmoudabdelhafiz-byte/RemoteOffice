@@ -10,12 +10,28 @@ public record PaperclipConnection(string BaseUrl, string ApiKey);
 public record PaperclipCompany(string Id, string Name);
 
 /// <summary>An agent in Paperclip. Status: running, idle, paused, error, terminated…; LifecycleState: ready when set up.</summary>
-public record PaperclipAgent(string Id, string Name, string? Title, string? Role, string Status, string? LifecycleState, string? ReportsTo);
+/// <remarks>AdapterType/AdapterConfigJson: the engine it runs on and its settings, so a new hire can copy them.</remarks>
+public record PaperclipAgent(string Id, string Name, string? Title, string? Role, string Status, string? LifecycleState, string? ReportsTo,
+    string? AdapterType = null, string? AdapterConfigJson = null, string? PauseReason = null);
+
+/// <summary>An engine (Paperclip "adapter") the server can run agents on.</summary>
+public record PaperclipEngine(string Type, bool SupportsInstructions);
+
+/// <summary>A new agent to hire. AdapterConfigJson null = the engine's defaults.</summary>
+public record PaperclipHire(string Name, string Title, string? ReportsTo, string Capabilities, int BudgetMonthlyCents,
+    string AdapterType, string? AdapterConfigJson);
+
+/// <summary>Status is "pending_approval" when the company needs a board member to approve hires.</summary>
+public record PaperclipHireResult(string AgentId, string Status, string? ApprovalId);
+
+/// <summary>The agent's instructions file (AGENTS.md); Editable false when its engine has none.</summary>
+public record PaperclipInstructions(string? Text, bool Editable);
 
 /// <summary>A run in progress (queued or running) and the task it works on, if any.</summary>
 public record PaperclipRun(string AgentId, string? IssueId);
 
-public record PaperclipIssue(string Id, string Identifier, string Title);
+/// <remarks>AssigneeAgentId: who it's assigned to (Paperclip can hand back an existing ticket for a new one with the same title).</remarks>
+public record PaperclipIssue(string Id, string Identifier, string Title, string? AssigneeAgentId = null);
 
 public record PaperclipComment(string Id, string Body, bool FromAgent, DateTimeOffset CreatedAt);
 
@@ -43,6 +59,19 @@ public interface IPaperclipClient
 
     Task PauseAsync(PaperclipConnection c, string agentId, CancellationToken ct);
     Task ResumeAsync(PaperclipConnection c, string agentId, CancellationToken ct);
+
+    Task<IReadOnlyList<PaperclipEngine>> GetEnginesAsync(PaperclipConnection c, CancellationToken ct);
+
+    /// <summary>Hires through Paperclip's hire flow, so the company's approval rule applies.</summary>
+    Task<PaperclipHireResult> HireAsync(PaperclipConnection c, string companyId, PaperclipHire hire, CancellationToken ct);
+
+    Task<PaperclipInstructions> GetInstructionsAsync(PaperclipConnection c, string agentId, CancellationToken ct);
+
+    /// <summary>Saves the instructions file as a new revision; false when the agent's engine has no instructions file.</summary>
+    Task<bool> SetInstructionsAsync(PaperclipConnection c, string agentId, string text, CancellationToken ct);
+
+    Task<string?> GetCapabilitiesAsync(PaperclipConnection c, string agentId, CancellationToken ct);
+    Task SetCapabilitiesAsync(PaperclipConnection c, string agentId, string capabilities, CancellationToken ct);
 }
 
 public sealed class PaperclipClient(IHttpClientFactory factory) : IPaperclipClient
@@ -62,7 +91,9 @@ public sealed class PaperclipClient(IHttpClientFactory factory) : IPaperclipClie
         var json = await SendAsync(c, HttpMethod.Get, $"/companies/{Seg(companyId)}/agents", null, ct);
         return Items(json, "agents").Select(e => new PaperclipAgent(
                 Str(e, "id") ?? "", Str(e, "name") ?? "Agent", Str(e, "title"), Str(e, "role"),
-                Str(e, "status") ?? "idle", Str(e, "lifecycleState"), Str(e, "reportsTo")))
+                Str(e, "status") ?? "idle", Str(e, "lifecycleState"), Str(e, "reportsTo"), Str(e, "adapterType"),
+                e.TryGetProperty("adapterConfig", out var cfg) && cfg.ValueKind == JsonValueKind.Object ? cfg.GetRawText() : null,
+                Str(e, "pauseReason")))
             .Where(a => a.Id.Length > 0).ToList();
     }
 
@@ -83,7 +114,8 @@ public sealed class PaperclipClient(IHttpClientFactory factory) : IPaperclipClie
     {
         var path = $"/companies/{Seg(companyId)}/issues?assigneeAgentId={Seg(agentId)}&kvLabel={Uri.EscapeDataString(labelQuery)}&view=index";
         var json = await SendAsync(c, HttpMethod.Get, path, null, ct);
-        return Items(json, "issues").Select(ToIssue).FirstOrDefault();
+        return Items(json, "issues").Where(e => Str(e, "assigneeAgentId") is null || Str(e, "assigneeAgentId") == agentId)
+            .Select(ToIssue).FirstOrDefault();
     }
 
     public async Task<PaperclipIssue> CreateIssueAsync(PaperclipConnection c, string companyId, string agentId, string title,
@@ -118,6 +150,68 @@ public sealed class PaperclipClient(IHttpClientFactory factory) : IPaperclipClie
 
     public Task ResumeAsync(PaperclipConnection c, string agentId, CancellationToken ct) =>
         SendAsync(c, HttpMethod.Post, $"/agents/{Seg(agentId)}/resume", new { }, ct);
+
+    public async Task<IReadOnlyList<PaperclipEngine>> GetEnginesAsync(PaperclipConnection c, CancellationToken ct)
+    {
+        var json = await SendAsync(c, HttpMethod.Get, "/adapters", null, ct);
+        return Items(json, "adapters")
+            .Where(e => Str(e, "type") is not null && !(e.TryGetProperty("disabled", out var d) && d.ValueKind == JsonValueKind.True))
+            .Select(e => new PaperclipEngine(Str(e, "type")!,
+                e.TryGetProperty("capabilities", out var caps) && caps.ValueKind == JsonValueKind.Object
+                && caps.TryGetProperty("supportsInstructionsBundle", out var b) && b.ValueKind == JsonValueKind.True))
+            .ToList();
+    }
+
+    public async Task<PaperclipHireResult> HireAsync(PaperclipConnection c, string companyId, PaperclipHire hire, CancellationToken ct)
+    {
+        var body = new Dictionary<string, object?>
+        {
+            ["name"] = hire.Name,
+            ["role"] = "general",
+            ["title"] = hire.Title,
+            ["reportsTo"] = hire.ReportsTo,
+            ["capabilities"] = hire.Capabilities,
+            ["budgetMonthlyCents"] = hire.BudgetMonthlyCents,
+            ["adapterType"] = hire.AdapterType,
+            ["adapterConfig"] = hire.AdapterConfigJson is null ? new Dictionary<string, object>() : JsonDocument.Parse(hire.AdapterConfigJson).RootElement,
+        };
+        var json = await SendAsync(c, HttpMethod.Post, $"/companies/{Seg(companyId)}/agent-hires", body, ct);
+        var agent = json.ValueKind == JsonValueKind.Object && json.TryGetProperty("agent", out var a) ? a : json;
+        var approval = json.ValueKind == JsonValueKind.Object && json.TryGetProperty("approval", out var ap) && ap.ValueKind == JsonValueKind.Object
+            ? Str(ap, "id") : null;
+        return new PaperclipHireResult(Str(agent, "id") ?? throw new AgentUnavailableException("bad_response"),
+            approval is not null ? "pending_approval" : Str(agent, "status") ?? "idle", approval);
+    }
+
+    public async Task<PaperclipInstructions> GetInstructionsAsync(PaperclipConnection c, string agentId, CancellationToken ct)
+    {
+        var bundle = await SendAsync(c, HttpMethod.Get, $"/agents/{Seg(agentId)}/instructions-bundle", null, ct);
+        if (!(bundle.ValueKind == JsonValueKind.Object && bundle.TryGetProperty("editable", out var ed) && ed.ValueKind == JsonValueKind.True))
+            return new PaperclipInstructions(null, false);
+        var entry = Str(bundle, "entryFile") ?? "AGENTS.md";
+        var file = await SendAsync(c, HttpMethod.Get, $"/agents/{Seg(agentId)}/instructions-bundle/file?path={Seg(entry)}", null, ct);
+        return new PaperclipInstructions(Str(file, "content") ?? "", true);
+    }
+
+    public async Task<bool> SetInstructionsAsync(PaperclipConnection c, string agentId, string text, CancellationToken ct)
+    {
+        var bundle = await SendAsync(c, HttpMethod.Get, $"/agents/{Seg(agentId)}/instructions-bundle", null, ct);
+        if (!(bundle.ValueKind == JsonValueKind.Object && bundle.TryGetProperty("editable", out var ed) && ed.ValueKind == JsonValueKind.True))
+            return false;
+        var entry = Str(bundle, "entryFile") ?? "AGENTS.md";
+        // Saving needs the revision it replaces (Paperclip keeps every version).
+        var file = await SendAsync(c, HttpMethod.Get, $"/agents/{Seg(agentId)}/instructions-bundle/file?path={Seg(entry)}", null, ct);
+        var revision = file.ValueKind == JsonValueKind.Object && file.TryGetProperty("revision", out var r) ? Str(r, "id") : null;
+        await SendAsync(c, HttpMethod.Put, $"/agents/{Seg(agentId)}/instructions-bundle/file",
+            new Dictionary<string, object?> { ["path"] = entry, ["content"] = text, ["baseRevisionId"] = revision }, ct);
+        return true;
+    }
+
+    public async Task<string?> GetCapabilitiesAsync(PaperclipConnection c, string agentId, CancellationToken ct) =>
+        Str(await SendAsync(c, HttpMethod.Get, $"/agents/{Seg(agentId)}", null, ct), "capabilities");
+
+    public Task SetCapabilitiesAsync(PaperclipConnection c, string agentId, string capabilities, CancellationToken ct) =>
+        SendAsync(c, HttpMethod.Patch, $"/agents/{Seg(agentId)}", new { capabilities }, ct);
 
     private async Task<JsonElement> SendAsync(PaperclipConnection c, HttpMethod method, string path, object? body, CancellationToken ct)
     {
@@ -163,7 +257,8 @@ public sealed class PaperclipClient(IHttpClientFactory factory) : IPaperclipClie
     }
 
     private static PaperclipIssue ToIssue(JsonElement e) =>
-        new(Str(e, "id") ?? throw new AgentUnavailableException("bad_response"), Str(e, "identifier") ?? "", Str(e, "title") ?? "");
+        new(Str(e, "id") ?? throw new AgentUnavailableException("bad_response"), Str(e, "identifier") ?? "", Str(e, "title") ?? "",
+            Str(e, "assigneeAgentId"));
 
     private static string? Str(JsonElement e, string name) =>
         e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;

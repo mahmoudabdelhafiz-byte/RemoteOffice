@@ -1,4 +1,4 @@
-import type { AgentChatLine, AgentStatus, PaperclipCompany, PaperclipLink, Branding, CatalogItem, ChannelType, DecorPlacement, Member, Message, Office, Room, Theme, WorkTask } from './types'
+import type { AgentChatLine, AgentStatus, PaperclipCompany, PaperclipHireOptions, PaperclipHireRequest, PaperclipLink, Branding, CatalogItem, ChannelType, DecorPlacement, Member, Message, Office, Room, Theme, WorkTask } from './types'
 
 const TOKEN_KEY = 'unifyri-office.token'
 
@@ -88,6 +88,12 @@ export const api = {
   disconnectPaperclip: () => request<void>('/api/admin/paperclip', { method: 'DELETE' }),
   pausePaperclipAgent: (userId: string) => request<void>(`/api/admin/paperclip/agents/${userId}/pause`, { method: 'POST' }),
   resumePaperclipAgent: (userId: string) => request<void>(`/api/admin/paperclip/agents/${userId}/resume`, { method: 'POST' }),
+  paperclipHireOptions: () => request<PaperclipHireOptions>('/api/admin/paperclip/hire-options'),
+  hirePaperclipAgent: (hire: PaperclipHireRequest) =>
+    request<{ userId: string | null; status: 'hired' | 'waiting_approval' }>('/api/admin/paperclip/agents', { method: 'POST', body: JSON.stringify(hire) }),
+  paperclipJob: (userId: string) => request<{ text: string; editable: boolean }>(`/api/admin/paperclip/agents/${userId}/job`),
+  setPaperclipJob: (userId: string, text: string) =>
+    request<void>(`/api/admin/paperclip/agents/${userId}/job`, { method: 'PUT', body: JSON.stringify({ text }) }),
   givePaperclipTask: (userId: string, title: string) =>
     request<{ id: string; identifier: string; title: string }>(`/api/paperclip/agents/${userId}/tasks`, { method: 'POST', body: JSON.stringify({ title }) }),
   uploadImage: (file: File) => {

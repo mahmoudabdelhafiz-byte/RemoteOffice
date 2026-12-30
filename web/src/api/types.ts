@@ -35,6 +35,20 @@ export interface PaperclipLink {
   agents: number
 }
 
+export interface PaperclipHireOptions {
+  engines: { id: string; label: string }[]
+  managers: { userId: string; name: string; title: string }[]
+}
+
+export interface PaperclipHireRequest {
+  name: string
+  title: string
+  reportsToUserId: string | null
+  job: string
+  engine: string
+  monthlyBudget: number
+}
+
 export interface AgentChatLine {
   from: 'me' | 'agent'
   text: string

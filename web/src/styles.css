@@ -565,4 +565,10 @@ a { color: var(--meeting); }
 .agent-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
 .agent-list li { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.5rem 0.6rem; border: 1px solid var(--rule); border-radius: var(--radius); }
 .agent-form { border: 1px solid var(--rule); border-radius: var(--radius); padding: 0.8rem; display: grid; gap: 0.6rem; }
+.hire-form { border: 1px solid var(--rule); border-radius: var(--radius); padding: 0.8rem; display: grid; gap: 0.6rem; background: var(--paper, #fff); }
+.hire-form h4 { margin: 0; font-size: 0.95rem; }
+.hire-form textarea { width: 100%; resize: vertical; font: inherit; }
+.hire-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.6rem; }
+.hire-actions { display: flex; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
+.agent-actions { display: inline-flex; gap: 0.3rem; }
 .agent-form legend { padding: 0 0.3rem; font-weight: 600; }
