@@ -28,6 +28,13 @@ public sealed class OfficeFactory : WebApplicationFactory<Program>
     public FakePaperclipClient Paperclip { get; } = new();
 
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "ro-tests-" + Guid.NewGuid().ToString("N"));
+    private readonly IReadOnlyDictionary<string, string?> _settings;
+
+    /// <param name="settings">Settings on top of the defaults, e.g. to turn the demo off and set up a real company.</param>
+    public OfficeFactory(IReadOnlyDictionary<string, string?>? settings = null) => _settings = settings ?? new Dictionary<string, string?>();
+
+    /// <summary>This test's own temporary folder (database, uploads).</summary>
+    public string Folder => _dir;
 
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
@@ -46,6 +53,7 @@ public sealed class OfficeFactory : WebApplicationFactory<Program>
         builder.UseSetting("Connectors:Unifyri:WebhookSecret", WebhookSecret);
         builder.UseSetting("Agents:PollSeconds", "1");
         builder.UseSetting("Paperclip:PollSeconds", "1");
+        foreach (var (key, value) in _settings) builder.UseSetting(key, value);
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<IAgentClient>(Agents);

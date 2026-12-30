@@ -12,6 +12,7 @@ import { FloorPlan } from './features/floor/FloorPlan'
 import { KnockDialog } from './features/knock/KnockDialog'
 import { KnockTray } from './features/knock/KnockTray'
 import { LoginScreen } from './features/login/LoginScreen'
+import { loadAuthConfig, resumeSignIn, signOut, type AuthConfig } from './features/login/signIn'
 import { StatusMenu } from './features/presence/StatusMenu'
 import { OfficeProvider, useOffice } from './realtime/OfficeContext'
 
@@ -33,19 +34,38 @@ function savedView(): FloorView {
 
 export function App() {
   const [me, setMe] = useState<Member | null>(null)
-  const [checking, setChecking] = useState(() => !!getToken())
+  const [auth, setAuth] = useState<AuthConfig | null>(null)
+  const [checking, setChecking] = useState(true)
+  const [signInError, setSignInError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!getToken()) return
-    api.me().then(setMe).catch(() => setToken(null)).finally(() => setChecking(false))
+    void (async () => {
+      const config = await loadAuthConfig()
+      setAuth(config)
+      try {
+        await resumeSignIn(config)
+      } catch {
+        setSignInError("Signing in didn't finish. Try again.")
+      }
+      if (getToken()) {
+        try {
+          setMe(await api.me())
+        } catch (err) {
+          setToken(null)
+          if ((err as { status?: number }).status === 401 && config.authority)
+            setSignInError("You're signed in, but this account isn't a member of the office yet. Ask an admin to add you.")
+        }
+      }
+      setChecking(false)
+    })()
   }, [])
 
-  if (checking) return null
-  if (!me) return <LoginScreen onSignedIn={setMe} />
+  if (checking || !auth) return null
+  if (!me) return <LoginScreen auth={auth} error={signInError} onSignedIn={setMe} />
 
   return (
     <OfficeProvider me={me}>
-      <OfficeScreen onSignOut={() => { setToken(null); setMe(null) }} />
+      <OfficeScreen onSignOut={() => { setMe(null); void signOut(auth) }} />
     </OfficeProvider>
   )
 }

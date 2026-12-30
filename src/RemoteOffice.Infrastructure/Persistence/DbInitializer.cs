@@ -4,10 +4,17 @@ using RemoteOffice.Domain.Entities;
 
 namespace RemoteOffice.Infrastructure.Persistence;
 
+/// <summary>The real company to create on the very first start (settings under Bootstrap).</summary>
+public record FirstCompany(string CompanyName, string AdminEmail, string AdminName, string? TimeZone);
+
 public static class DbInitializer
 {
-    /// <summary>Creates the schema, keeps the global decor catalog up to date, and optionally adds a demo office.</summary>
-    public static async Task InitializeAsync(AppDbContext db, bool seedDemo, ILogger logger, CancellationToken ct = default)
+    /// <summary>
+    /// Creates the schema, keeps the global decor catalog up to date, and on the first start adds either the demo office
+    /// or the real company with its first admin. Nothing is added once any company exists.
+    /// </summary>
+    public static async Task InitializeAsync(AppDbContext db, bool seedDemo, ILogger logger, FirstCompany? first = null,
+        CancellationToken ct = default)
     {
         // PostgreSQL (production) uses migrations so updates never lose data.
         // SQLite (local development) and SQL Server create the schema directly.
@@ -22,6 +29,37 @@ public static class DbInitializer
             await SeedDemoAsync(db, ct);
             logger.LogInformation("Seeded demo office. Sign in with any demo email, e.g. sara@demo.local");
         }
+        else if (first is not null && !await db.Tenants.AnyAsync(ct))
+        {
+            var tenantId = await CreateFirstCompanyAsync(db, first, ct);
+            logger.LogInformation("Created company {Company} (id {TenantId}) with admin {Email}", first.CompanyName, tenantId, first.AdminEmail);
+        }
+    }
+
+    private static async Task<Guid> CreateFirstCompanyAsync(AppDbContext db, FirstCompany first, CancellationToken ct)
+    {
+        var tenant = new Tenant { Name = first.CompanyName.Trim() };
+        db.Tenants.Add(tenant);
+        var office = new Office { TenantId = tenant.Id, Name = "Head office", Columns = 4 };
+        db.Offices.Add(office);
+        var zone = first.TimeZone is { Length: > 0 } z && TimeZoneInfo.TryFindSystemTimeZoneById(z, out _) ? z : "UTC";
+        var admin = new User
+        {
+            TenantId = tenant.Id,
+            DisplayName = first.AdminName.Trim(),
+            Email = first.AdminEmail.Trim().ToLowerInvariant(),
+            Title = "Admin",
+            TimeZone = zone,
+            IsAdmin = true,
+        };
+        db.Users.Add(admin);
+        // A starting floor: the admin's office, a meeting room and a lounge. Admins add more rooms and people later.
+        db.Rooms.AddRange(
+            NewRoom(office, tenant, RoomType.Private, $"{admin.DisplayName.Split(' ')[0]}'s office", x: 0, y: 0, owner: admin.Id, capacity: 6),
+            NewRoom(office, tenant, RoomType.Meeting, "Meeting room", x: 1, y: 0, w: 2, capacity: 10),
+            NewRoom(office, tenant, RoomType.Lounge, "Lounge", x: 0, y: 1, w: 2, capacity: 50));
+        await db.SaveChangesAsync(ct);
+        return tenant.Id;
     }
 
     private static async Task SyncCatalogAsync(AppDbContext db, CancellationToken ct)

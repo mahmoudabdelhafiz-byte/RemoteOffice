@@ -11,6 +11,9 @@ using RemoteOffice.Realtime.Services;
 
 namespace RemoteOffice.Api.Endpoints;
 
+/// <summary>Which sign-in the web app shows: the identity provider (Authority) and/or email-only development sign-in.</summary>
+public record AuthConfigDto(bool DevLogin, string? Authority, string? ClientId, string Scope);
+
 public record MemberDto(Guid Id, string DisplayName, string Email, string? Title, string? AvatarUrl, string TimeZone, bool IsAdmin,
     string WorkStart, string WorkEnd, bool IsAgent = false, string? AgentSource = null);
 
@@ -34,6 +37,11 @@ public static class OfficeEndpoints
     public static void MapOfficeEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapPost("/api/auth/dev-login", DevLogin).AllowAnonymous();
+        app.MapGet("/api/auth/config", (Microsoft.Extensions.Options.IOptions<RemoteOffice.Api.Auth.AuthOptions> auth) =>
+            TypedResults.Ok(new AuthConfigDto(auth.Value.DevLoginEnabled,
+                string.IsNullOrWhiteSpace(auth.Value.Authority) ? null : auth.Value.Authority,
+                string.IsNullOrWhiteSpace(auth.Value.Authority) ? null : auth.Value.ClientId,
+                auth.Value.Scope))).AllowAnonymous();
 
         var api = app.MapGroup("/api").RequireAuthorization();
         api.MapGet("/me", Me);

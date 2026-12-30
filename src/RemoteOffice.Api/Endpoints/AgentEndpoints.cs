@@ -81,31 +81,11 @@ public static class AgentEndpoints
     }
 
     /// <summary>Adds an AI colleague (not yet saved) with a one-cell private office in the first free cell.</summary>
-    public static async Task AddWithOfficeAsync(AppDbContext db, User agent, CancellationToken ct)
+    public static Task AddWithOfficeAsync(AppDbContext db, User agent, CancellationToken ct)
     {
         agent.IsAgent = true;
         if (string.IsNullOrEmpty(agent.Email)) agent.Email = $"agent-{Guid.NewGuid():N}@ai.unifyri-office";
-        var office = await db.Offices.Include(o => o.Rooms).FirstAsync(o => o.TenantId == agent.TenantId, ct);
-        var taken = office.Rooms.Select(r => (r.X, r.Y, r.Width, r.Height))
-            .Concat(db.Rooms.Local.Where(r => r.OfficeId == office.Id && db.Entry(r).State == EntityState.Added)
-                .Select(r => (r.X, r.Y, r.Width, r.Height)))
-            .Distinct();
-        var (x, y) = FloorPlanRules.FirstFreeCell(taken, office.Columns);
-        var roomId = Guid.NewGuid();
-        db.Users.Add(agent);
-        db.Rooms.Add(new Room
-        {
-            Id = roomId,
-            OfficeId = office.Id,
-            TenantId = agent.TenantId,
-            Type = RoomType.Private,
-            Name = $"{agent.DisplayName.Split(' ')[0]}'s office",
-            OwnerUserId = agent.Id,
-            X = x,
-            Y = y,
-            Capacity = 6,
-            LiveKitRoomName = $"room-{roomId:N}",
-        });
+        return MemberEndpoints.AddWithOfficeAsync(db, agent, ct);
     }
 
     /// <summary>Deactivates an AI colleague and removes its office (not yet saved).</summary>

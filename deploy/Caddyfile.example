@@ -1,0 +1,18 @@
+# HTTPS front door for one server. Install Caddy (https://caddyserver.com), copy this to /etc/caddy/Caddyfile,
+# replace the example names with your own (their DNS must point at this server), then: sudo systemctl reload caddy
+# Caddy gets and renews the certificates by itself.
+
+# The office (web app, API, live connection for chat and presence)
+office.example.com {
+	reverse_proxy 127.0.0.1:8080
+}
+
+# Calls (LiveKit signalling; media flows over UDP 50000-50100 directly)
+calls.example.com {
+	reverse_proxy 127.0.0.1:7880
+}
+
+# Paperclip (only if you run it: docker compose --profile paperclip up)
+paperclip.example.com {
+	reverse_proxy 127.0.0.1:3100
+}

@@ -96,3 +96,11 @@ Status against the plan. Done means built and covered by tests or the browser te
 - [ ] Load test: 50 people on one floor, 3 meeting rooms at once
 - [ ] Company sign-up and invites
 - [ ] Pricing: standalone per seat vs. Unifyri add-on
+
+## Deployment
+- [x] Sign-in through the shared identity provider in the web app (code flow with PKCE, background renewal)
+- [x] First company, office and admin created from settings on the first start
+- [x] Admins add people; people from Unifyri get an office
+- [x] Encryption keys for saved secrets kept in a folder that survives redeploys
+- [x] Deployment guide and Unifyri integration contract
+- [ ] Add-a-person screen for admins (today an API call)

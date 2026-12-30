@@ -18,6 +18,10 @@ public class AuthOptions
     /// <summary>OIDC issuer shared with Unifyri (e.g. a Keycloak realm URL). Empty = development tokens only.</summary>
     public string Authority { get; set; } = "";
     public string Audience { get; set; } = "unifyri-office";
+    /// <summary>The web app's client id at the identity provider (a public client using the code flow with PKCE).</summary>
+    public string ClientId { get; set; } = "unifyri-office";
+    /// <summary>Scopes the web app asks for. offline_access lets it renew tokens without signing in again.</summary>
+    public string Scope { get; set; } = "openid profile email offline_access";
     /// <summary>Allows POST /api/auth/dev-login (email only, no password). Never enable in production.</summary>
     public bool DevLoginEnabled { get; set; }
     /// <summary>HS256 key for development tokens. At least 32 characters.</summary>

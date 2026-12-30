@@ -1,13 +1,15 @@
-# Unifyri Office - local and single-server setup: web + API + PostgreSQL + Redis + LiveKit.
+# Unifyri Office - local and single-server setup: web + API + PostgreSQL + Redis + LiveKit (+ optional Paperclip, TURN).
 #   cd deploy && cp .env.example .env && docker compose up --build
 # Then open http://localhost:8080 and sign in with sara@demo.local (demo data).
+# For a real server follow docs/DEPLOYMENT.md (HTTPS front door, sign-in, first company, Unifyri, Paperclip).
 name: unifyri-office
 
 services:
   web:
     build: { context: .., dockerfile: deploy/web.Dockerfile }
-    ports: ["8080:80"]
+    ports: ["${WEB_BIND:-0.0.0.0}:8080:80"]
     depends_on: [api]
+    restart: unless-stopped
 
   api:
     build: { context: .., dockerfile: deploy/api.Dockerfile }
@@ -15,14 +17,31 @@ services:
       Database__Provider: Postgres
       ConnectionStrings__Default: "Host=postgres;Database=unifyri_office;Username=office;Password=${POSTGRES_PASSWORD}"
       ConnectionStrings__Redis: "redis:6379"
+      Auth__Authority: ${AUTH_AUTHORITY:-}
+      Auth__Audience: ${AUTH_AUDIENCE:-unifyri-office}
+      Auth__ClientId: ${AUTH_CLIENT_ID:-unifyri-office}
       Auth__DevLoginEnabled: ${DEV_LOGIN:-false}
       Auth__DevSigningKey: ${AUTH_DEV_SIGNING_KEY}
       LiveKit__Url: ${LIVEKIT_PUBLIC_URL:-ws://localhost:7880}
       LiveKit__ApiKey: ${LIVEKIT_API_KEY}
       LiveKit__ApiSecret: ${LIVEKIT_API_SECRET}
       Seed__Demo: ${SEED_DEMO:-false}
-      Cors__Origins__0: http://localhost:8080
-    volumes: ["uploads:/app/uploads"]
+      # First start only: creates the real company, its office and the first admin (ignored once a company exists)
+      Bootstrap__CompanyName: ${BOOTSTRAP_COMPANY:-}
+      Bootstrap__AdminEmail: ${BOOTSTRAP_ADMIN_EMAIL:-}
+      Bootstrap__AdminName: ${BOOTSTRAP_ADMIN_NAME:-}
+      Bootstrap__TimeZone: ${BOOTSTRAP_TIME_ZONE:-UTC}
+      # Keys that encrypt saved AI colleague and Paperclip keys; must survive redeploys
+      DataProtection__KeysPath: /app/keys
+      Cors__Origins__0: ${PUBLIC_URL:-http://localhost:8080}
+      # Unifyri (app.unifyri.com): tasks beside people, call logs, people and task webhooks
+      Connectors__Unifyri__Enabled: ${UNIFYRI_ENABLED:-false}
+      Connectors__Unifyri__BaseUrl: ${UNIFYRI_BASE_URL:-}
+      Connectors__Unifyri__ApiKey: ${UNIFYRI_API_KEY:-}
+      Connectors__Unifyri__WebhookSecret: ${UNIFYRI_WEBHOOK_SECRET:-}
+      Paperclip__PollSeconds: ${PAPERCLIP_POLL_SECONDS:-10}
+      Agents__PollSeconds: ${AGENTS_POLL_SECONDS:-60}
+    volumes: ["uploads:/app/uploads", "keys:/app/keys"]
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_started }
@@ -42,6 +61,7 @@ services:
 
   redis:
     image: redis:7-alpine
+    restart: unless-stopped
 
   livekit:
     image: livekit/livekit-server:latest
@@ -49,6 +69,7 @@ services:
     environment:
       LIVEKIT_KEYS: "${LIVEKIT_API_KEY}: ${LIVEKIT_API_SECRET}"
     volumes: ["./livekit.yaml:/etc/livekit.yaml:ro"]
+    restart: unless-stopped
     ports:
       - "7880:7880"
       - "7881:7881"
@@ -61,6 +82,28 @@ services:
     network_mode: host
     command: ["-n", "--log-file=stdout", "--listening-port=3478", "--fingerprint", "--lt-cred-mech", "--user=office:${LIVEKIT_API_SECRET}", "--realm=unifyri-office"]
 
+  # Optional Paperclip (open-source orchestration for teams of AI agents): docker compose --profile paperclip up
+  # Built from its GitHub repository; pin PAPERCLIP_REF to a release tag for repeatable builds.
+  # Reachable only from this server (127.0.0.1); publish it through the HTTPS front door (docs/DEPLOYMENT.md).
+  paperclip:
+    profiles: ["paperclip"]
+    build: https://github.com/paperclipai/paperclip.git#${PAPERCLIP_REF:-master}
+    environment:
+      HOST: 0.0.0.0
+      PAPERCLIP_HOME: /paperclip
+      PAPERCLIP_DEPLOYMENT_MODE: authenticated
+      PAPERCLIP_DEPLOYMENT_EXPOSURE: public
+      PAPERCLIP_PUBLIC_URL: ${PAPERCLIP_PUBLIC_URL:-}
+      # The AI engines its agents run on read their provider keys
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    volumes: ["paperclip:/paperclip"]
+    ports: ["127.0.0.1:3100:3100"]
+    restart: unless-stopped
+
 volumes:
   pgdata:
   uploads:
+  keys:
+  paperclip:

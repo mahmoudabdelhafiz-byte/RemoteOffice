@@ -572,3 +572,5 @@ a { color: var(--meeting); }
 .hire-actions { display: flex; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
 .agent-actions { display: inline-flex; gap: 0.3rem; }
 .agent-form legend { padding: 0 0.3rem; font-weight: 600; }
+
+.login-or { text-align: center; font-size: 0.85rem; color: var(--ink-soft); margin: 0.2rem 0; }

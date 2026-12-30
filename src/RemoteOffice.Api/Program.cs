@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Options;
 using RemoteOffice.Api;
@@ -17,6 +18,11 @@ var config = builder.Configuration;
 builder.Services.AddInfrastructure(config);
 builder.Services.AddConnectors(config);
 builder.Services.AddRealtime(config);
+// Keys that encrypt saved secrets (AI colleague and Paperclip keys). Keep them in a folder that survives redeploys,
+// or every saved key becomes unreadable after the container is replaced.
+var dataProtection = builder.Services.AddDataProtection().SetApplicationName("unifyri-office");
+if (config["DataProtection:KeysPath"] is { Length: > 0 } keysPath)
+    dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
 builder.Services.Configure<RemoteOffice.Api.Paperclip.PaperclipOptions>(config.GetSection(RemoteOffice.Api.Paperclip.PaperclipOptions.Section));
 builder.Services.AddSingleton<RemoteOffice.Api.Paperclip.PaperclipSync>();
 builder.Services.AddHostedService<RemoteOffice.Api.Paperclip.PaperclipPollingService>();
@@ -40,7 +46,11 @@ var app = builder.Build();
 await using (var scope = app.Services.CreateAsyncScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    await DbInitializer.InitializeAsync(db, config.GetValue<bool>("Seed:Demo"), app.Logger);
+    var bootstrap = config.GetSection("Bootstrap");
+    var first = string.IsNullOrWhiteSpace(bootstrap["CompanyName"]) || string.IsNullOrWhiteSpace(bootstrap["AdminEmail"])
+        ? null
+        : new FirstCompany(bootstrap["CompanyName"]!, bootstrap["AdminEmail"]!, bootstrap["AdminName"] ?? bootstrap["AdminEmail"]!, bootstrap["TimeZone"]);
+    await DbInitializer.InitializeAsync(db, config.GetValue<bool>("Seed:Demo"), app.Logger, first);
 }
 
 app.UseExceptionHandler();
@@ -63,6 +73,7 @@ app.MapDecorEndpoints();
 app.MapAdminEndpoints();
 app.MapAgentEndpoints();
 app.MapPaperclipEndpoints();
+app.MapMemberEndpoints();
 app.MapPublicApiEndpoints();
 app.MapIncomingWebhookEndpoints();
 app.MapHub<OfficeHub>("/hubs/office");

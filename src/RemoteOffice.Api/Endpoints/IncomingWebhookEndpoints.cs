@@ -54,18 +54,18 @@ public static class IncomingWebhookEndpoints
                 if (data is null || string.IsNullOrWhiteSpace(data.Email)) return TypedResults.BadRequest("User needs an email.");
                 var email = data.Email.Trim().ToLowerInvariant();
                 var user = await db.Users.FirstOrDefaultAsync(u => u.TenantId == tenant && (u.ExternalId == data.Id || u.Email == email));
-                if (user is null)
-                {
-                    user = new User { TenantId = tenant };
-                    db.Users.Add(user);
-                }
+                var isNew = user is null;
+                user ??= new User { TenantId = tenant };
                 user.ExternalId = data.Id;
                 user.Email = email;
                 user.DisplayName = data.Name;
                 user.AvatarUrl = data.AvatarUrl;
                 user.IsActive = true;
                 if (!string.IsNullOrWhiteSpace(data.TimeZone)) user.TimeZone = data.TimeZone;
+                // New people get their own office, like people an admin adds.
+                if (isNew) await MemberEndpoints.AddWithOfficeAsync(db, user, CancellationToken.None);
                 await db.SaveChangesAsync();
+                if (isNew) await hub.Clients.Group(Groups.Tenant(tenant)).OfficeChanged();
                 break;
             }
             case "user.deactivated":

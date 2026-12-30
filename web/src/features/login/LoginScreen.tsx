@@ -3,14 +3,15 @@ import { api, setToken } from '../../api/client'
 import type { Member } from '../../api/types'
 import { applyBranding, cachedBranding } from '../branding/theme'
 import { Door } from '../floor/Door'
+import { startSignIn, type AuthConfig } from './signIn'
 
 /**
- * Development sign-in: email only, enabled by Auth:DevLoginEnabled on the server.
- * Production sign-in goes through the shared identity provider (see docs/ARCHITECTURE.md).
+ * Production: "Sign in" goes to the shared identity provider (the same account as Unifyri).
+ * Development: email only, when Auth:DevLoginEnabled is on. Both show when both are configured.
  */
-export function LoginScreen({ onSignedIn }: { onSignedIn: (me: Member) => void }) {
+export function LoginScreen({ auth, error: startError, onSignedIn }: { auth: AuthConfig; error?: string | null; onSignedIn: (me: Member) => void }) {
   const [email, setEmail] = useState('')
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(startError ?? null)
   const [busy, setBusy] = useState(false)
   const [brand] = useState(cachedBranding)
 
@@ -34,6 +35,17 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: (me: Member) => void }
     }
   }
 
+  const sso = async () => {
+    setBusy(true)
+    setError(null)
+    try {
+      await startSignIn(auth)
+    } catch {
+      setError("The sign-in page couldn't be reached. Try again in a minute.")
+      setBusy(false)
+    }
+  }
+
   return (
     <main className="login">
       <form className="login-card" onSubmit={submit}>
@@ -42,12 +54,25 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: (me: Member) => void }
         <p className="login-product">Unifyri Office</p>
         <h1>Come in.</h1>
         <p>{brand ? `${brand.companyName} · ${brand.officeName}` : "Your team's office, with a door for everyone."}</p>
-        <label className="field">
-          <span>Work email</span>
-          <input type="email" required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} placeholder="sara@demo.local" />
-        </label>
+        {auth.authority && (
+          <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void sso()}>
+            {busy ? 'Opening the door…' : 'Sign in'}
+          </button>
+        )}
+        {auth.devLogin && (
+          <>
+            {auth.authority && <p className="login-or">or, for testing</p>}
+            <label className="field">
+              <span>Work email</span>
+              <input type="email" required autoFocus={!auth.authority} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="sara@demo.local" />
+            </label>
+            <button className={auth.authority ? 'btn btn-quiet' : 'btn btn-primary'} disabled={busy}>{busy ? 'Opening the door…' : 'Enter the office'}</button>
+          </>
+        )}
+        {!auth.authority && !auth.devLogin && (
+          <p className="form-error" role="alert">Sign-in isn't set up on this server yet. The administrator needs to set Auth:Authority.</p>
+        )}
         {error && <p className="form-error" role="alert">{error}</p>}
-        <button className="btn btn-primary" disabled={busy}>{busy ? 'Opening the door…' : 'Enter the office'}</button>
       </form>
     </main>
   )

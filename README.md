@@ -107,19 +107,26 @@ docker compose up --build # http://localhost:8080
 
 This starts the web app, API, PostgreSQL, Redis and LiveKit. Add `--profile turn` to also run a TURN relay.
 
+## Deploy
+
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) takes a fresh server to a working office: HTTPS, sign-in with the identity
+provider Unifyri uses, the first company and its people, calls, the Unifyri link, Paperclip and ReachFits. The
+Unifyri side of the link is specified in [docs/UNIFYRI_INTEGRATION.md](docs/UNIFYRI_INTEGRATION.md).
+
 ## Tests
 
 Four layers, all run by CI on every push. See [docs/TESTING.md](docs/TESTING.md).
 
 ```bash
-dotnet test                                   # 66 unit + 23 integration tests
-cd web && npm test                            # 18 web unit tests (3D layout, walking routes, who stands where)
-cd e2e && npm install && npx playwright install chromium && npm test   # 12 browser tests
+dotnet test                                   # 123 unit + 37 integration tests
+cd web && npm test                            # 21 web unit tests (3D layout, walking routes, who stands where, hire templates)
+cd e2e && npm install && npx playwright install chromium && npm test   # 14 browser tests
 ```
 
 ## Public API for connected products
 
-Server-to-server calls use an API key in the `X-Api-Key` header. An admin creates keys with `POST /api/admin/api-clients`.
+Server-to-server calls use an API key in the `X-Api-Key` header. The full contract with Unifyri (both directions,
+signatures, payloads) is in [docs/UNIFYRI_INTEGRATION.md](docs/UNIFYRI_INTEGRATION.md). An admin creates keys with `POST /api/admin/api-clients`.
 
 | Endpoint | Use |
 | --- | --- |
