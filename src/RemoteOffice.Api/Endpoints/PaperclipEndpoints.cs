@@ -38,7 +38,8 @@ public record PaperclipHireOptionsDto(IReadOnlyList<PaperclipEngineDto> Engines,
 /// <param name="Job">What the agent has to do, in plain words. Becomes its instructions file in Paperclip.</param>
 /// <param name="Engine">An engine id from hire-options: a Paperclip engine type, or "copy:{agent}" for a teammate's setup.</param>
 /// <param name="MonthlyBudget">US dollars per month.</param>
-public record PaperclipHireRequest(string Name, string? Title, Guid? ReportsToUserId, string Job, string Engine, int MonthlyBudget);
+/// <param name="Role">One of Paperclip's roles (ceo, cto, cfo, engineer, qa…); general when left out.</param>
+public record PaperclipHireRequest(string Name, string? Title, Guid? ReportsToUserId, string Job, string Engine, int MonthlyBudget, string? Role = null);
 
 /// <param name="Status">"hired", or "waiting_approval" when Paperclip needs a board member to approve.</param>
 public record PaperclipHiredDto(Guid? UserId, string Status);
@@ -227,6 +228,8 @@ public static class PaperclipEndpoints
         if (await LinkOfAsync(db, http, ct) is not { } link) return TypedResults.NotFound();
         if (PaperclipRules.ValidateHire(request.Name, request.Title, request.Job, request.MonthlyBudget) is { } errors)
             return TypedResults.ValidationProblem(errors);
+        var role = string.IsNullOrWhiteSpace(request.Role) ? "general" : request.Role.Trim();
+        if (!PaperclipRules.IsRole(role)) return Invalid("role", "Pick one of Paperclip's roles.");
         var name = request.Name.Trim();
         var title = string.IsNullOrWhiteSpace(request.Title) ? "AI agent" : request.Title.Trim();
         var job = request.Job.Trim();
@@ -264,7 +267,7 @@ public static class PaperclipEndpoints
             // Engines without an instructions file read the job from the agent's capabilities instead.
             var capabilities = instructions ? PaperclipRules.JobSummary(job) : job;
             var hired = await client.HireAsync(c, link.CompanyId,
-                new PaperclipHire(name, title, reportsTo, capabilities, request.MonthlyBudget * 100, adapterType, adapterConfig), ct);
+                new PaperclipHire(name, title, reportsTo, capabilities, request.MonthlyBudget * 100, adapterType, adapterConfig, role), ct);
             if (instructions) await client.SetInstructionsAsync(c, hired.AgentId, PaperclipRules.InstructionsFor(name, title, job), ct);
 
             await sync.SyncAsync(db, link, ct);

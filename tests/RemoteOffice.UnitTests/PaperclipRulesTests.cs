@@ -182,4 +182,12 @@ public class PaperclipRulesTests
     {
         Assert.Equal("Test the login (Leo)", PaperclipRules.TitleFor("Test the login", "Leo"));
     }
+
+    [Theory]
+    [InlineData("cfo", true)]
+    [InlineData("engineer", true)]
+    [InlineData("general", true)]
+    [InlineData("accountant", false)]
+    [InlineData("", false)]
+    public void Only_paperclips_roles_can_be_picked(string role, bool ok) => Assert.Equal(ok, PaperclipRules.IsRole(role));
 }

@@ -43,6 +43,7 @@ export interface PaperclipHireOptions {
 export interface PaperclipHireRequest {
   name: string
   title: string
+  role: string
   reportsToUserId: string | null
   job: string
   engine: string

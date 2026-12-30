@@ -19,7 +19,7 @@ public record PaperclipEngine(string Type, bool SupportsInstructions);
 
 /// <summary>A new agent to hire. AdapterConfigJson null = the engine's defaults.</summary>
 public record PaperclipHire(string Name, string Title, string? ReportsTo, string Capabilities, int BudgetMonthlyCents,
-    string AdapterType, string? AdapterConfigJson);
+    string AdapterType, string? AdapterConfigJson, string Role = "general");
 
 /// <summary>Status is "pending_approval" when the company needs a board member to approve hires.</summary>
 public record PaperclipHireResult(string AgentId, string Status, string? ApprovalId);
@@ -167,7 +167,7 @@ public sealed class PaperclipClient(IHttpClientFactory factory) : IPaperclipClie
         var body = new Dictionary<string, object?>
         {
             ["name"] = hire.Name,
-            ["role"] = "general",
+            ["role"] = hire.Role,
             ["title"] = hire.Title,
             ["reportsTo"] = hire.ReportsTo,
             ["capabilities"] = hire.Capabilities,

@@ -184,9 +184,14 @@ test('Paperclip: an admin hires an agent from the office and explains its job', 
   // Hire Leo
   await pc.getByRole('button', { name: 'Hire an AI agent' }).click()
   const form = pc.locator('.hire-form')
+  // A ready-made job fills the title, role and description
+  await form.getByLabel('Start from').selectOption({ label: 'Vessel planner' })
+  await expect(form.getByLabel('Job title')).toHaveValue('Vessel Planner')
+  await expect(form.getByLabel('What it has to do')).toHaveValue(/BAPLIE/)
   await form.getByLabel('Name').fill('Leo')
   await form.getByLabel('Job title').fill('QA Engineer')
   await form.getByLabel('What it has to do').fill('Test every feature Nova finishes.\nWrite each bug as a task for Nova.')
+  await form.getByLabel('Role in Paperclip').selectOption({ label: 'QA' })
   await form.getByLabel('Reports to').selectOption({ label: 'Atlas · CEO' })
   await expect(form.getByLabel('Runs on')).toHaveValue('claude_local')
   for (const engine of ['Claude Code', 'Codex', 'Same setup as Nova']) await expect(form.getByLabel('Runs on')).toContainText(engine)
@@ -194,7 +199,7 @@ test('Paperclip: an admin hires an agent from the office and explains its job', 
   await form.getByRole('button', { name: 'Hire' }).click()
   await expect(admin.locator('.notice').filter({ hasText: 'Leo is hired' }).first()).toBeVisible()
   await expect(pc.locator('.agent-list li')).toHaveCount(4)
-  expect(hires[0]).toMatchObject({ name: 'Leo', title: 'QA Engineer', reportsTo: 'atlas', adapterType: 'claude_local', budgetMonthlyCents: 2000 })
+  expect(hires[0]).toMatchObject({ name: 'Leo', title: 'QA Engineer', role: 'qa', reportsTo: 'atlas', adapterType: 'claude_local', budgetMonthlyCents: 2000 })
   expect(instructions.get('leo')).toContain('Write each bug as a task for Nova.')
 
   // Everyone sees Leo's office

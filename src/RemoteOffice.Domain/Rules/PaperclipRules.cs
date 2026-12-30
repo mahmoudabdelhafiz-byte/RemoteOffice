@@ -202,4 +202,10 @@ public static class PaperclipRules
     /// whoever it's assigned to. When it belongs to another agent, the office asks again with the agent's name added.
     /// </summary>
     public static string TitleFor(string title, string agentName) => $"{title} ({agentName})";
+
+    /// <summary>The roles Paperclip knows (the label in its org chart). What an agent does comes from its instructions.</summary>
+    public static readonly IReadOnlyList<string> Roles =
+        ["ceo", "cto", "cmo", "cfo", "security", "engineer", "designer", "pm", "qa", "devops", "researcher", "general"];
+
+    public static bool IsRole(string? role) => role is not null && Roles.Contains(role);
 }

@@ -222,9 +222,9 @@ public class PaperclipTests
         Assert.Equal(HttpStatusCode.NotFound, (await admin.Http.GetAsync("/api/admin/paperclip")).StatusCode);
     }
 
-    private static object Hire(string engine, Guid? reportsTo = null, string name = "Leo") => new
+    private static object Hire(string engine, Guid? reportsTo = null, string name = "Leo", string? role = "qa") => new
     {
-        name, title = "QA Engineer", reportsToUserId = reportsTo, engine, monthlyBudget = 20,
+        name, title = "QA Engineer", role, reportsToUserId = reportsTo, engine, monthlyBudget = 20,
         job = "Test every feature Nova finishes.\nWrite each bug as a task for Nova and tell Atlas on Fridays what is left.",
     };
 
@@ -246,6 +246,7 @@ public class PaperclipTests
         Assert.Equal(HttpStatusCode.Forbidden, (await sara.Http.PostAsJsonAsync("/api/admin/paperclip/agents", Hire("claude_local"))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.Http.PostAsJsonAsync("/api/admin/paperclip/agents", Hire("claude_local", name: " "))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.Http.PostAsJsonAsync("/api/admin/paperclip/agents", Hire("made_up"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.Http.PostAsJsonAsync("/api/admin/paperclip/agents", Hire("claude_local", role: "accountant"))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.Http.PostAsJsonAsync("/api/admin/paperclip/agents", Hire("claude_local", sara.Id))).StatusCode);
 
         var changed = sara.WaitForAsync("OfficeChanged");
@@ -257,6 +258,7 @@ public class PaperclipTests
 
         var hire = Assert.Single(f.Paperclip.Hires);
         Assert.Equal(("Leo", "QA Engineer", "atlas", 2000, "claude_local"), (hire.Name, hire.Title, hire.ReportsTo, hire.BudgetMonthlyCents, hire.AdapterType));
+        Assert.Equal("qa", hire.Role);
         Assert.Equal("Test every feature Nova finishes.", hire.Capabilities);
         Assert.Contains("Write each bug as a task for Nova", f.Paperclip.Instructions["leo"]);
         Assert.StartsWith("# Leo, QA Engineer", f.Paperclip.Instructions["leo"]);
@@ -285,9 +287,10 @@ public class PaperclipTests
         await using var admin = await f.ConnectAsync("admin@demo.local");
         await ConnectAsync(f, admin);
 
-        Assert.Equal(HttpStatusCode.OK, (await admin.Http.PostAsJsonAsync("/api/admin/paperclip/agents", Hire("copy:nova"))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.Http.PostAsJsonAsync("/api/admin/paperclip/agents", Hire("copy:nova", role: null))).StatusCode);
 
         var hire = Assert.Single(f.Paperclip.Hires);
+        Assert.Equal("general", hire.Role);
         Assert.Equal("process", hire.AdapterType);
         Assert.Equal("""{"command":"run-agent"}""", hire.AdapterConfigJson);
         // This engine has no instructions file: the whole job goes into the agent's capabilities instead.

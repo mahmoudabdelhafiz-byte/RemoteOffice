@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, ApiError } from '../../api/client'
 import type { PaperclipHireOptions } from '../../api/types'
+import { HIRE_TEMPLATES, PAPERCLIP_ROLES } from './hireTemplates'
 
 const message = (err: unknown) => (err instanceof ApiError ? err.message : 'Something went wrong. Try again.')
 
@@ -10,7 +11,8 @@ const message = (err: unknown) => (err instanceof ApiError ? err.message : 'Some
  */
 export function HireAgentForm({ onDone }: { onDone: (text: string) => void }) {
   const [options, setOptions] = useState<PaperclipHireOptions | null>(null)
-  const [form, setForm] = useState({ name: '', title: '', reportsToUserId: '', job: '', engine: '', monthlyBudget: 20 })
+  const [form, setForm] = useState({ name: '', title: '', role: 'general', reportsToUserId: '', job: '', engine: '', monthlyBudget: 20 })
+  const [template, setTemplate] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -41,9 +43,28 @@ export function HireAgentForm({ onDone }: { onDone: (text: string) => void }) {
 
   const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }))
 
+  const pickTemplate = (id: string) => {
+    setTemplate(id)
+    const t = HIRE_TEMPLATES.find((x) => x.id === id)
+    if (t) set({ title: t.title, role: t.role, job: t.job })
+  }
+  const groups = [...new Set(HIRE_TEMPLATES.map((t) => t.group))]
+
   return (
     <div className="hire-form">
       <h4>Hire an AI agent</h4>
+      <label className="field">
+        <span>Start from</span>
+        <select value={template} onChange={(e) => pickTemplate(e.target.value)}>
+          <option value="">A blank job</option>
+          {groups.map((g) => (
+            <optgroup key={g} label={g}>
+              {HIRE_TEMPLATES.filter((t) => t.group === g).map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+            </optgroup>
+          ))}
+        </select>
+        <small>A ready-made job fills in the title, role and description. Change anything before hiring.</small>
+      </label>
       <div className="hire-row">
         <label className="field">
           <span>Name</span>
@@ -53,11 +74,17 @@ export function HireAgentForm({ onDone }: { onDone: (text: string) => void }) {
           <span>Job title</span>
           <input value={form.title} onChange={(e) => set({ title: e.target.value })} maxLength={120} placeholder="QA Engineer" />
         </label>
+        <label className="field">
+          <span>Role in Paperclip</span>
+          <select value={form.role} onChange={(e) => set({ role: e.target.value })}>
+            {PAPERCLIP_ROLES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
+          </select>
+        </label>
       </div>
       <label className="field">
         <span>What it has to do</span>
         <textarea
-          rows={5}
+          rows={template ? 12 : 5}
           value={form.job}
           onChange={(e) => set({ job: e.target.value })}
           placeholder="Explain the job as you would to a new colleague: what to work on, who to hand work to, what to report and when."
