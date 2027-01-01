@@ -105,4 +105,5 @@ Status against the plan. Done means built and covered by tests or the browser te
 - [x] Admins add people; people from Unifyri get an office
 - [x] Encryption keys for saved secrets kept in a folder that survives redeploys
 - [x] Deployment guide and Unifyri integration contract
+- [x] Sign-in from Unifyri: people signed in to Unifyri open the office directly (one-time, short-lived pass)
 - [ ] Add-a-person screen for admins (today an API call)

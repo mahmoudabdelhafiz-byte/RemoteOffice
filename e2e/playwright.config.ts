@@ -39,6 +39,8 @@ export default defineConfig({
         ConnectionStrings__Default: `Data Source=${db}`,
         Presence__TickSeconds: '1',
         Paperclip__PollSeconds: '1',
+        Auth__Unifyri__LaunchSecret: 'e2e-unifyri-launch-secret-0123456789abcdef',
+        Auth__Unifyri__LoginUrl: 'http://127.0.0.1:5196/office/open',
         Cors__Origins__0: `http://localhost:${WEB_PORT}`,
         DOTNET_NOLOGO: '1',
       },

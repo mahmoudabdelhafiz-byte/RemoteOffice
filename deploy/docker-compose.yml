@@ -22,6 +22,9 @@ services:
       Auth__ClientId: ${AUTH_CLIENT_ID:-unifyri-office}
       Auth__DevLoginEnabled: ${DEV_LOGIN:-false}
       Auth__DevSigningKey: ${AUTH_DEV_SIGNING_KEY}
+      # Sign-in from Unifyri (people signed in there open the office directly); empty = off
+      Auth__Unifyri__LaunchSecret: ${UNIFYRI_LAUNCH_SECRET:-}
+      Auth__Unifyri__LoginUrl: ${UNIFYRI_LOGIN_URL:-}
       LiveKit__Url: ${LIVEKIT_PUBLIC_URL:-ws://localhost:7880}
       LiveKit__ApiKey: ${LIVEKIT_API_KEY}
       LiveKit__ApiSecret: ${LIVEKIT_API_SECRET}

@@ -202,6 +202,25 @@ docker compose up -d api
 page shows **Sign in**, which goes to the identity provider and back. Someone without an office account sees
 "this account isn't a member of the office yet".
 
+### Part 4b. Sign-in from Unifyri (people signed in to Unifyri work directly)
+
+With this on, someone signed in to Unifyri clicks **Open office** there and is in the office, without signing in
+again, whatever sign-in Unifyri itself uses. Unifyri's server gives their browser a pass valid for up to 5 minutes and
+usable once; the office checks it and starts a normal 12-hour office session. When that session ends, the login
+screen's **Sign in with Unifyri** button goes through Unifyri and straight back.
+
+```ini
+UNIFYRI_LAUNCH_SECRET=<openssl rand -hex 32; the same value goes into Unifyri>
+UNIFYRI_LOGIN_URL=https://app.unifyri.com/office/open     # Unifyri's "Open office" page
+AUTH_DEV_SIGNING_KEY=<openssl rand -hex 32>                # signs office sessions; required with this on
+```
+
+Then `docker compose up -d api`. What Unifyri must build for this is in
+[UNIFYRI_INTEGRATION.md](UNIFYRI_INTEGRATION.md) §7. It works alongside Part 4 or on its own.
+
+**Check:** the login page shows **Sign in with Unifyri**; from Unifyri, **Open office** lands in the office signed in.
+Someone not yet in the office sees "you aren't a member of this office yet".
+
 ---
 
 ## Part 5. The first company and its people
@@ -385,10 +404,34 @@ docker run --rm -v unifyri-office_paperclip:/p -v "$PWD":/b alpine tar czf /b/pa
 
 Restore the database with `gunzip -c office-<date>.sql.gz | docker compose exec -T postgres psql -U office unifyri_office`.
 
+## Test accounts
+
+There are no passwords in the office itself: people sign in through the identity provider or Unifyri. To try it on
+your own machine or a private test server, turn on the demo and the email test sign-in:
+
+```ini
+DEV_LOGIN=true
+SEED_DEMO=true
+```
+
+Then type one of these emails on the sign-in page (no password):
+
+| Email | Who |
+| --- | --- |
+| `admin@demo.local` | Admin User, the company admin (AI colleagues, branding, rooms) |
+| `sara@demo.local`, `omar@demo.local`, `lina@demo.local`, `youssef@demo.local`, `nour@demo.local` | Team members |
+
+With the demo off and `BOOTSTRAP_ADMIN_EMAIL` set, the admin is that email instead. The demo is only added to an
+**empty** database: if the database was created without it, turning `SEED_DEMO` on later adds nothing (ask before
+deleting the `pgdata` volume to start over). Never leave `DEV_LOGIN=true` on a public server: anyone could sign in as
+anyone.
+
 ## When something doesn't work
 
 | Symptom | Look at |
 | --- | --- |
+| Want to try it before sign-in is set up | Test accounts, below |
+| "link from Unifyri has expired or was already used" | Open the office from Unifyri again; same `UNIFYRI_LAUNCH_SECRET` both sides; server clocks right |
 | Sign-in page has no **Sign in** button | `AUTH_AUTHORITY` empty; `curl https://office.example.com/api/auth/config` |
 | Sign-in loops or says "didn't finish" | Keycloak redirect URI must be exactly `https://office.example.com/auth/callback`; Web origins set |
 | "isn't a member of the office yet" | No office account with that email: add them (Part 5) or create them in Unifyri |

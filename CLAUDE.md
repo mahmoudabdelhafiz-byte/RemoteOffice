@@ -10,14 +10,15 @@ Follow [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) part by part, and run each part'
 1. Server with Docker and Caddy, DNS for `office.*`, `calls.*` (and `paperclip.*`), firewall ports.
 2. `deploy/.env` from `deploy/.env.example`; every `change-me` replaced; `DEV_LOGIN=false`, `SEED_DEMO=false` in production.
 3. `cd deploy && docker compose up -d --build`, then `deploy/Caddyfile.example` → `/etc/caddy/Caddyfile`.
-4. Identity provider client for the web app (Keycloak steps in Part 4), then `AUTH_AUTHORITY`.
+4. Sign-in: identity provider client (Keycloak steps in Part 4) and/or sign-in from Unifyri (Part 4b).
 5. First company and admin come from `BOOTSTRAP_*` on the first start; note the company id in the log.
 6. Calls: `use_external_ip: true` in `deploy/livekit.yaml`, UDP 50000-50100 open.
 7. Unifyri link (Part 7), Paperclip (Part 8, `docker compose --profile paperclip`), ReachFits (Part 9) as needed.
 
 Ask the person before anything that can't be undone: deleting volumes (`pgdata`, `uploads`, `keys`, `paperclip`),
 dropping the database, or changing DNS. Losing the `keys` volume makes every saved AI colleague key unreadable.
-Never turn on `DEV_LOGIN` on a public server: it lets anyone sign in as anyone.
+Never turn on `DEV_LOGIN` on a public server: it lets anyone sign in as anyone. For local testing, the demo
+accounts are in DEPLOYMENT.md under "Test accounts" (email only, no passwords).
 
 ## If you are working in the Unifyri repository
 

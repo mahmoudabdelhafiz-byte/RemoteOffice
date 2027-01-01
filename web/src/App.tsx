@@ -12,7 +12,7 @@ import { FloorPlan } from './features/floor/FloorPlan'
 import { KnockDialog } from './features/knock/KnockDialog'
 import { KnockTray } from './features/knock/KnockTray'
 import { LoginScreen } from './features/login/LoginScreen'
-import { loadAuthConfig, resumeSignIn, signOut, type AuthConfig } from './features/login/signIn'
+import { loadAuthConfig, resumeSignIn, signOut, SignInProblem, type AuthConfig } from './features/login/signIn'
 import { StatusMenu } from './features/presence/StatusMenu'
 import { OfficeProvider, useOffice } from './realtime/OfficeContext'
 
@@ -44,8 +44,8 @@ export function App() {
       setAuth(config)
       try {
         await resumeSignIn(config)
-      } catch {
-        setSignInError("Signing in didn't finish. Try again.")
+      } catch (err) {
+        setSignInError(err instanceof SignInProblem ? err.message : "Signing in didn't finish. Try again.")
       }
       if (getToken()) {
         try {

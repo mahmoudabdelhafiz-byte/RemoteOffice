@@ -12,7 +12,11 @@ using RemoteOffice.Realtime.Services;
 namespace RemoteOffice.Api.Endpoints;
 
 /// <summary>Which sign-in the web app shows: the identity provider (Authority) and/or email-only development sign-in.</summary>
-public record AuthConfigDto(bool DevLogin, string? Authority, string? ClientId, string Scope);
+/// <param name="UnifyriLoginUrl">Unifyri's page that signs someone in from Unifyri, when that's set up.</param>
+public record AuthConfigDto(bool DevLogin, string? Authority, string? ClientId, string Scope, string? UnifyriLoginUrl);
+
+/// <param name="Token">The pass Unifyri's server made (docs/UNIFYRI_INTEGRATION.md §7).</param>
+public record UnifyriSignInRequest(string Token);
 
 public record MemberDto(Guid Id, string DisplayName, string Email, string? Title, string? AvatarUrl, string TimeZone, bool IsAdmin,
     string WorkStart, string WorkEnd, bool IsAgent = false, string? AgentSource = null);
@@ -41,7 +45,9 @@ public static class OfficeEndpoints
             TypedResults.Ok(new AuthConfigDto(auth.Value.DevLoginEnabled,
                 string.IsNullOrWhiteSpace(auth.Value.Authority) ? null : auth.Value.Authority,
                 string.IsNullOrWhiteSpace(auth.Value.Authority) ? null : auth.Value.ClientId,
-                auth.Value.Scope))).AllowAnonymous();
+                auth.Value.Scope,
+                auth.Value.Unifyri.Enabled && auth.Value.Unifyri.LoginUrl.Length > 0 ? auth.Value.Unifyri.LoginUrl : null))).AllowAnonymous();
+        app.MapPost("/api/auth/unifyri", UnifyriSignIn).AllowAnonymous();
 
         var api = app.MapGroup("/api").RequireAuthorization();
         api.MapGet("/me", Me);
@@ -57,6 +63,24 @@ public static class OfficeEndpoints
         var email = request.Email?.Trim().ToLowerInvariant() ?? "";
         var user = await db.Users.FirstOrDefaultAsync(u => u.Email == email && u.IsActive && !u.IsAgent);
         if (user is null) return TypedResults.NotFound();
+        return TypedResults.Ok(new LoginResponse(issuer.Issue(user), ToMember(user)));
+    }
+
+    /// <summary>Exchanges a pass from Unifyri for an office session: found by Unifyri user id first, then email.</summary>
+    private static async Task<Results<Ok<LoginResponse>, NotFound, ForbidHttpResult, UnauthorizedHttpResult>> UnifyriSignIn(
+        UnifyriSignInRequest request, AppDbContext db, DevTokenIssuer issuer, UnifyriPassCheck check, IOptions<AuthOptions> options)
+    {
+        if (!options.Value.Unifyri.Enabled) return TypedResults.Forbid();
+        if (await check.CheckAsync(request.Token) is not { } holder) return TypedResults.Unauthorized();
+        var people = db.Users.Where(u => u.IsActive && !u.IsAgent);
+        var user = (holder.UnifyriUserId is { } id ? await people.FirstOrDefaultAsync(u => u.ExternalId == id) : null)
+            ?? (holder.Email is { } email ? await people.FirstOrDefaultAsync(u => u.Email == email) : null);
+        if (user is null) return TypedResults.NotFound();
+        if (user.ExternalId is null && holder.UnifyriUserId is not null)
+        {
+            user.ExternalId = holder.UnifyriUserId;
+            await db.SaveChangesAsync();
+        }
         return TypedResults.Ok(new LoginResponse(issuer.Issue(user), ToMember(user)));
     }
 

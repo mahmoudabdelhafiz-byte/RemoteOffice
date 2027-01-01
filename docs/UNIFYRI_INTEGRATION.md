@@ -18,6 +18,7 @@ work with Unifyri Office. The office side is already built and tested; this file
 | Unifyri → office | Public API: presence, rooms, knocks, calls (§4) | `X-Api-Key: <key>` |
 | Office → Unifyri | Webhooks: `call.ended`, `knock.accepted` (§5) | HMAC signature (§1) |
 | Both | Same identity provider and accounts (§6) | OpenID Connect |
+| Unifyri → office | Sign-in from Unifyri: an "Open office" pass (§7) | HS256 pass, shared secret |
 
 Ids: the office stores each person's **Unifyri user id** as their external id. Every `id`, `assigneeId` or
 `participants` value Unifyri sends or receives is a Unifyri user id (string).
@@ -129,6 +130,51 @@ office has its own public client (`unifyri-office`) in that realm (DEPLOYMENT.md
 signed-in person by the token's `sub` (when it equals their Unifyri user id) or by `email`. Unifyri should make sure
 each person's email at the identity provider matches the email it sends in §2.
 
+## §7. Sign-in from Unifyri ("Open office")
+
+People signed in to Unifyri open the office without signing in again, whatever sign-in Unifyri uses. Unifyri needs
+one page, `GET /office/open?return=<url>` (any path; the deployer sets it as the office's `UNIFYRI_LOGIN_URL`):
+
+1. If the person isn't signed in to Unifyri, sign them in first, then continue.
+2. Check that `return` starts with the office's own address (per-company setting), so passes go nowhere else.
+3. Make a **pass**: a JWT signed **HS256** with the office's `UNIFYRI_LAUNCH_SECRET` (per-company setting, 32+
+   characters), with exactly these claims:
+
+| Claim | Value |
+| --- | --- |
+| `iss` | `unifyri` |
+| `aud` | `unifyri-office` |
+| `sub` | the person's Unifyri user id (the same id as in §2) |
+| `email` | their email |
+| `iat`, `nbf` | now (seconds) |
+| `exp` | now + 120 (the office refuses passes made to last more than 300 seconds) |
+| `jti` | a new random id (the office accepts each pass once) |
+
+4. Redirect to `<return>#token=<pass>`. The pass goes in the `#` part so it never reaches server logs.
+
+Make the pass on the server, never in the browser, so the secret stays on the server. A button or menu item "Open
+office" in Unifyri links to this page with `return=https://<office>/auth/unifyri`.
+
+Reference (Node/TypeScript, no library needed):
+
+```ts
+import { createHmac, randomUUID } from 'node:crypto'
+
+const b64 = (v: object | Buffer) => (Buffer.isBuffer(v) ? v : Buffer.from(JSON.stringify(v))).toString('base64url')
+
+export function officePass(secret: string, user: { id: string; email: string }, now = Date.now()): string {
+  const t = Math.floor(now / 1000)
+  const head = b64({ alg: 'HS256', typ: 'JWT' })
+  const body = b64({ iss: 'unifyri', aud: 'unifyri-office', sub: user.id, email: user.email, iat: t, nbf: t, exp: t + 120, jti: randomUUID() })
+  return `${head}.${body}.${b64(createHmac('sha256', secret).update(`${head}.${body}`).digest())}`
+}
+```
+
+The office's browser tests make passes exactly this way (`e2e/tests/unifyri-sign-in.spec.ts`).
+
+The office finds the person by `sub` (their Unifyri id), then by `email`. Someone not in the office yet gets "you
+aren't a member of this office yet": create them first with `user.created` (§2).
+
 ## Checklist for the Unifyri side
 
 - [ ] Per-company settings: office URL, office company id, webhook secret (§2), office API key (§4), office event secret (§5)
@@ -138,3 +184,4 @@ each person's email at the identity provider matches the email it sends in §2.
 - [ ] Presence dots and a Knock button using the office's public API (§4)
 - [ ] Receive `call.ended` and `knock.accepted` (§5)
 - [ ] Same identity provider and emails (§6)
+- [ ] "Open office" page and button making a pass (§7)

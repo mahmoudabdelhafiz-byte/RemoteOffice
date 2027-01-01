@@ -24,8 +24,12 @@ public class AuthOptions
     public string Scope { get; set; } = "openid profile email offline_access";
     /// <summary>Allows POST /api/auth/dev-login (email only, no password). Never enable in production.</summary>
     public bool DevLoginEnabled { get; set; }
-    /// <summary>HS256 key for development tokens. At least 32 characters.</summary>
+    /// <summary>
+    /// HS256 key for the office's own session tokens: the email test sign-in and sign-in from Unifyri.
+    /// At least 32 characters.
+    /// </summary>
     public string DevSigningKey { get; set; } = "";
+    public UnifyriSignInOptions Unifyri { get; set; } = new();
     public string DevIssuer { get; set; } = "unifyri-office-dev";
 }
 
@@ -42,10 +46,14 @@ public static class AuthSetup
         var options = config.GetSection(AuthOptions.Section).Get<AuthOptions>() ?? new AuthOptions();
         services.Configure<AuthOptions>(config.GetSection(AuthOptions.Section));
         services.AddSingleton<DevTokenIssuer>();
+        services.AddSingleton<UnifyriPassCheck>();
 
+        if (options.Unifyri.LaunchSecret.Length is > 0 and < 32)
+            throw new InvalidOperationException("Auth:Unifyri:LaunchSecret must be at least 32 characters.");
         var oidc = !string.IsNullOrWhiteSpace(options.Authority);
-        // Email-only development sign-in signs its own tokens; with an identity provider as well, both are accepted.
-        var dev = !oidc || options.DevLoginEnabled;
+        // The office signs its own session tokens for the email test sign-in and for sign-in from Unifyri;
+        // with an identity provider as well, both kinds are accepted.
+        var dev = !oidc || options.DevLoginEnabled || options.Unifyri.Enabled;
         if (dev && options.DevSigningKey.Length < 32)
             throw new InvalidOperationException("Set Auth:Authority (OIDC) or Auth:DevSigningKey (32+ characters).");
 
@@ -152,7 +160,7 @@ public static class AuthSetup
     ];
 }
 
-/// <summary>Signs short-lived development tokens for the dev login.</summary>
+/// <summary>Signs the office's own 12-hour session tokens (email test sign-in, sign-in from Unifyri).</summary>
 public sealed class DevTokenIssuer(Microsoft.Extensions.Options.IOptions<AuthOptions> options, TimeProvider clock)
 {
     public string Issue(User user)

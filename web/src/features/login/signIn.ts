@@ -7,9 +7,16 @@ export interface AuthConfig {
   authority: string | null
   clientId: string | null
   scope: string
+  /** Unifyri's page that signs someone in from Unifyri, when set up. */
+  unifyriLoginUrl: string | null
 }
 
+/** Why a sign-in from Unifyri didn't work, in words for the login screen. */
+export class SignInProblem extends Error {}
+
 const CALLBACK_PATH = '/auth/callback'
+/** Where Unifyri sends people with a pass: /auth/unifyri#token=<pass>. */
+export const UNIFYRI_PATH = '/auth/unifyri'
 let manager: UserManager | null = null
 
 export async function loadAuthConfig(): Promise<AuthConfig> {
@@ -19,7 +26,7 @@ export async function loadAuthConfig(): Promise<AuthConfig> {
   } catch {
     /* fall through */
   }
-  return { devLogin: false, authority: null, clientId: null, scope: 'openid' }
+  return { devLogin: false, authority: null, clientId: null, scope: 'openid', unifyriLoginUrl: null }
 }
 
 /**
@@ -64,6 +71,12 @@ export function resumeSignIn(config: AuthConfig): Promise<void> {
 }
 
 async function resume(config: AuthConfig): Promise<void> {
+  if (window.location.pathname === UNIFYRI_PATH) {
+    const pass = new URLSearchParams(window.location.hash.slice(1)).get('token')
+    window.history.replaceState({}, '', '/')
+    if (pass) await exchangeUnifyriPass(pass)
+    return
+  }
   const mgr = userManager(config)
   if (!mgr) return
   if (window.location.pathname === CALLBACK_PATH) {
@@ -94,4 +107,33 @@ export async function signOut(config: AuthConfig | null) {
   if (!mgr) return
   await mgr.removeUser()
   await mgr.signoutRedirect().catch(() => undefined)
+}
+
+/** Swaps a pass from Unifyri for an office session (the pass works once and only for a few minutes). */
+async function exchangeUnifyriPass(pass: string) {
+  const res = await fetch('/api/auth/unifyri', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token: pass }),
+  })
+  if (res.ok) {
+    const login = (await res.json()) as { token: string }
+    setToken(login.token)
+    return
+  }
+  throw new SignInProblem(
+    res.status === 404
+      ? "You're signed in to Unifyri, but you aren't a member of this office yet. Ask an admin to add you."
+      : res.status === 403
+        ? "Signing in from Unifyri isn't set up on this server."
+        : 'That link from Unifyri has expired or was already used. Open the office from Unifyri again.',
+  )
+}
+
+/** Sends the browser to Unifyri, which signs the person in if needed and sends them back with a pass. */
+export function signInWithUnifyri(config: AuthConfig) {
+  if (!config.unifyriLoginUrl) return
+  const url = new URL(config.unifyriLoginUrl)
+  url.searchParams.set('return', window.location.origin + UNIFYRI_PATH)
+  window.location.assign(url.toString())
 }
