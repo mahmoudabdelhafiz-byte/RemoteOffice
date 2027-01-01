@@ -43,43 +43,41 @@ public static class AuthSetup
         services.Configure<AuthOptions>(config.GetSection(AuthOptions.Section));
         services.AddSingleton<DevTokenIssuer>();
 
-        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-            .AddJwtBearer(jwt =>
+        var oidc = !string.IsNullOrWhiteSpace(options.Authority);
+        // Email-only development sign-in signs its own tokens; with an identity provider as well, both are accepted.
+        var dev = !oidc || options.DevLoginEnabled;
+        if (dev && options.DevSigningKey.Length < 32)
+            throw new InvalidOperationException("Set Auth:Authority (OIDC) or Auth:DevSigningKey (32+ characters).");
+
+        var auth = oidc && dev
+            ? services.AddAuthentication(SmartScheme).AddPolicyScheme(SmartScheme, "Identity provider or development tokens", o =>
+                o.ForwardDefaultSelector = ctx => IssuerOf(ctx) == options.DevIssuer ? DevScheme : JwtBearerDefaults.AuthenticationScheme)
+            : services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme);
+
+        if (oidc)
+            auth.AddJwtBearer(JwtBearerDefaults.AuthenticationScheme, jwt =>
             {
                 jwt.MapInboundClaims = false;
-                if (!string.IsNullOrWhiteSpace(options.Authority))
+                jwt.Authority = options.Authority;
+                jwt.Audience = options.Audience;
+                jwt.RequireHttpsMetadata = options.Authority!.StartsWith("https", StringComparison.OrdinalIgnoreCase);
+                jwt.Events = Events();
+            });
+        if (dev)
+            auth.AddJwtBearer(oidc ? DevScheme : JwtBearerDefaults.AuthenticationScheme, jwt =>
+            {
+                jwt.MapInboundClaims = false;
+                jwt.TokenValidationParameters = new TokenValidationParameters
                 {
-                    jwt.Authority = options.Authority;
-                    jwt.Audience = options.Audience;
-                    jwt.RequireHttpsMetadata = options.Authority.StartsWith("https", StringComparison.OrdinalIgnoreCase);
-                }
-                else
-                {
-                    if (options.DevSigningKey.Length < 32)
-                        throw new InvalidOperationException("Set Auth:Authority (OIDC) or Auth:DevSigningKey (32+ characters).");
-                    jwt.TokenValidationParameters = new TokenValidationParameters
-                    {
-                        ValidIssuer = options.DevIssuer,
-                        ValidAudience = options.Audience,
-                        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(options.DevSigningKey)),
-                        ClockSkew = TimeSpan.FromMinutes(1),
-                    };
-                }
-
-                jwt.Events = new JwtBearerEvents
-                {
-                    // Browsers can't set headers on WebSockets, so SignalR sends the token in the query string.
-                    OnMessageReceived = ctx =>
-                    {
-                        var token = ctx.Request.Query["access_token"];
-                        if (!string.IsNullOrEmpty(token) && ctx.HttpContext.Request.Path.StartsWithSegments("/hubs"))
-                            ctx.Token = token;
-                        return Task.CompletedTask;
-                    },
-                    OnTokenValidated = MapOidcUserAsync,
+                    ValidIssuer = options.DevIssuer,
+                    ValidAudience = options.Audience,
+                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(options.DevSigningKey)),
+                    ClockSkew = TimeSpan.FromMinutes(1),
                 };
-            })
-            .AddScheme<AuthenticationSchemeOptions, ApiKeyHandler>(ApiKeyHandler.SchemeName, _ => { });
+                jwt.Events = Events();
+            });
+
+        auth            .AddScheme<AuthenticationSchemeOptions, ApiKeyHandler>(ApiKeyHandler.SchemeName, _ => { });
 
         services.AddAuthorizationBuilder()
             .AddPolicy(AuthPolicies.Admin, p => p.RequireClaim(OfficeClaims.Admin, "true"))
@@ -87,6 +85,39 @@ public static class AuthSetup
                 .AddAuthenticationSchemes(ApiKeyHandler.SchemeName)
                 .RequireClaim(OfficeClaims.ApiClient));
         return services;
+    }
+
+    private const string SmartScheme = "OfficeTokens";
+    private const string DevScheme = "DevTokens";
+
+    private static JwtBearerEvents Events() => new()
+    {
+        // Browsers can't set headers on WebSockets, so SignalR sends the token in the query string.
+        OnMessageReceived = ctx =>
+        {
+            var token = ctx.Request.Query["access_token"];
+            if (!string.IsNullOrEmpty(token) && ctx.HttpContext.Request.Path.StartsWithSegments("/hubs"))
+                ctx.Token = token;
+            return Task.CompletedTask;
+        },
+        OnTokenValidated = MapOidcUserAsync,
+    };
+
+    /// <summary>The (unchecked) issuer of the request's token, only to pick how to check it.</summary>
+    private static string? IssuerOf(HttpContext ctx)
+    {
+        var header = ctx.Request.Headers.Authorization.ToString();
+        var token = header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ? header[7..].Trim()
+            : ctx.Request.Path.StartsWithSegments("/hubs") ? ctx.Request.Query["access_token"].ToString() : "";
+        if (token.Length == 0) return null;
+        try
+        {
+            return new Microsoft.IdentityModel.JsonWebTokens.JsonWebToken(token).Issuer;
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
     }
 
     /// <summary>
@@ -100,7 +131,7 @@ public static class AuthSetup
 
         var db = ctx.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
         var subject = principal.FindFirst("sub")?.Value;
-        var email = principal.FindFirst("email")?.Value;
+        var email = principal.FindFirst("email")?.Value?.Trim().ToLowerInvariant();
 
         var user = await db.Users.FirstOrDefaultAsync(u => u.IsActive &&
             ((subject != null && u.ExternalId == subject) || (email != null && u.Email == email)));

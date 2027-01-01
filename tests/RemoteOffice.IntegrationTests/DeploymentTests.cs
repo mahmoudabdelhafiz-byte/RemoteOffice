@@ -142,4 +142,27 @@ public class DeploymentTests
         // Email-only sign-in is refused when it's off
         Assert.Equal(HttpStatusCode.Forbidden, (await real.CreateClient().PostAsJsonAsync("/api/auth/dev-login", new { email = "sara@demo.local" })).StatusCode);
     }
+
+    [Fact]
+    public async Task With_the_identity_provider_set_up_the_test_email_sign_in_still_works_when_turned_on()
+    {
+        // The identity provider here doesn't exist: email sign-in must not depend on it.
+        using var f = new OfficeFactory(new Dictionary<string, string?>
+        {
+            ["Auth:Authority"] = "https://id.acme.example/realms/acme",
+            ["Auth:DevLoginEnabled"] = "true",
+        });
+        var config = await f.CreateClient().GetFromJsonAsync<JsonElement>("/api/auth/config");
+        Assert.True(config.GetProperty("devLogin").GetBoolean());
+        Assert.NotEqual(JsonValueKind.Null, config.GetProperty("authority").ValueKind);
+
+        await using var sara = await f.ConnectAsync("Sara@Demo.Local");
+        Assert.Equal(HttpStatusCode.OK, (await sara.Http.GetAsync("/api/office")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await sara.Http.GetAsync("/api/me")).StatusCode);
+
+        // A made-up token is still refused
+        var stranger = f.CreateClient();
+        stranger.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", "not.a.token");
+        Assert.Equal(HttpStatusCode.Unauthorized, (await stranger.GetAsync("/api/office")).StatusCode);
+    }
 }
