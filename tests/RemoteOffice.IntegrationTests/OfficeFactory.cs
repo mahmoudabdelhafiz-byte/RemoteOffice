@@ -123,7 +123,7 @@ public sealed class Person(OfficeFactory factory, MemberDto user, string token, 
 
     private static readonly string[] Events =
     [
-        "PresenceChanged", "KnockReceived", "KnockAnswered", "KnockClosed", "CallReady", "RoomOccupancyChanged", "MessageCreated",
+        "PresenceChanged", "KnockReceived", "KnockWaiting", "KnockAnswered", "KnockClosed", "CallReady", "RoomOccupancyChanged", "MessageCreated",
         "DoorBadge", "DoorKnock", "BrandingChanged", "GatheringInvite", "AgentStatusChanged",
     ];
 

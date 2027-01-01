@@ -41,16 +41,20 @@ function IncomingKnock({ knock }: { knock: Knock }) {
   const office = useOffice()
   const remaining = useCountdown(knock.ringsUntil)
 
+  // Outside your work hours the knock waits quietly: no sound, and answering is up to you.
+  const quiet = knock.queued
   useEffect(() => {
-    playKnock()
-  }, [knock.id])
+    if (!quiet) playKnock()
+  }, [knock.id, quiet])
 
   return (
-    <div className="tray-card incoming" role="alertdialog" aria-label={`${knock.fromName} is knocking`}>
+    <div className={`tray-card incoming${quiet ? ' is-quiet' : ''}`} role="alertdialog"
+      aria-label={quiet ? `${knock.fromName} is waiting at your door` : `${knock.fromName} is knocking`}>
       <div className="incoming-head">
         <Avatar member={office.member(knock.fromUserId)} size={36} />
         <div>
-          <strong>{knock.fromName} is knocking</strong>
+          <strong>{quiet ? `${knock.fromName} is waiting at your door` : `${knock.fromName} is knocking`}</strong>
+          {quiet && <p className="context">It's outside your work hours. Let them in if you like; otherwise it rings when your hours start.</p>}
           {knock.reason && <p className="reason">“{knock.reason}”</p>}
         </div>
       </div>
@@ -59,7 +63,7 @@ function IncomingKnock({ knock }: { knock: Knock }) {
       )}
       <div className="incoming-actions">
         <button className="btn btn-enter" onClick={() => office.answer(knock.id, 'Accept')}>Come in</button>
-        <button className="btn btn-quiet" onClick={() => office.answer(knock.id, 'InFiveMinutes')}>In 5 min</button>
+        {!quiet && <button className="btn btn-quiet" onClick={() => office.answer(knock.id, 'InFiveMinutes')}>In 5 min</button>}
         <button className="btn btn-quiet" onClick={() => office.answer(knock.id, 'Decline')}>Not now</button>
       </div>
       {remaining !== null && <span className="ring-timer" style={{ ['--left' as string]: `${(remaining / 60) * 100}%` }} />}

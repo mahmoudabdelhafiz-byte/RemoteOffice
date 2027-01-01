@@ -20,6 +20,8 @@ export interface Member {
   isAgent?: boolean
   /** Where an AI colleague runs: 'reachfits' (answers at once) or 'paperclip' (replies on its ticket in its own time). */
   agentSource?: 'reachfits' | 'paperclip' | null
+  /** Work days, 0 (Sunday) to 6 (Saturday). */
+  workDays?: number[] | null
 }
 
 export interface PaperclipCompany {

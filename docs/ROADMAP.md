@@ -107,3 +107,8 @@ Status against the plan. Done means built and covered by tests or the browser te
 - [x] Deployment guide and Unifyri integration contract
 - [x] Sign-in from Unifyri: people signed in to Unifyri open the office directly (one-time, short-lived pass)
 - [x] People screen for admins: add a person (own office at once), see everyone, remove someone
+
+## Work hours
+- [x] Everyone sets their own work hours and days (status menu → Work hours)
+- [x] Outside them a knock doesn't ring: the person sees a quiet "waiting at your door" card and can still let them in
+- [x] The knocker is told the real reason (work hours over, door shut to focus, or in a meeting)

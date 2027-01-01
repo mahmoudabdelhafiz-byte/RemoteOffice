@@ -49,8 +49,10 @@ public class Knock
 
     public void Answer(KnockAnswer answer, DateTimeOffset now)
     {
-        if (Status != KnockStatus.Pending || Queued)
+        // A held (queued) knock can be answered too: the person may let someone in outside their work hours.
+        if (Status != KnockStatus.Pending)
             throw new DomainException("This knock is no longer ringing.");
+        Queued = false;
         RespondedAt = now;
         switch (answer)
         {

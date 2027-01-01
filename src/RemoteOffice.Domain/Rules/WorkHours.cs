@@ -7,6 +7,26 @@ public readonly record struct WorkHours(TimeOnly Start, TimeOnly End, int DaysMa
     public const int MondayToFriday = 0b0111110;    // Mon..Fri
     public const int EveryDay = 0b1111111;
 
+    /// <summary>
+    /// Reads work hours as people enter them: "HH:mm" times and days 0 (Sunday) to 6 (Saturday). Start and end must
+    /// differ (an end before the start is a night shift) and at least one day is needed.
+    /// </summary>
+    public static bool TryParse(string? start, string? end, IEnumerable<int>? days, out TimeOnly startTime, out TimeOnly endTime, out int mask)
+    {
+        mask = 0;
+        endTime = default;
+        var ok = TimeOnly.TryParseExact(start ?? "", "HH:mm", out startTime) & TimeOnly.TryParseExact(end ?? "", "HH:mm", out endTime);
+        foreach (var d in days ?? [])
+        {
+            if (d is < 0 or > 6) return false;
+            mask |= 1 << d;
+        }
+        return ok && startTime != endTime && mask != 0;
+    }
+
+    /// <summary>The days in a stored mask, 0 (Sunday) to 6 (Saturday).</summary>
+    public static int[] DaysOf(int mask) => Enumerable.Range(0, 7).Where(d => (mask & (1 << d)) != 0).ToArray();
+
     public bool IsWorkingAt(DateTimeOffset utcNow)
     {
         var local = TimeZoneInfo.ConvertTime(utcNow, ResolveZone(TimeZoneId));

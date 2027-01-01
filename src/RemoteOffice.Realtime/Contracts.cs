@@ -54,6 +54,8 @@ public interface IOfficeClient
 {
     Task PresenceChanged(PresenceDto presence);
     Task KnockReceived(KnockDto knock);
+    /// <summary>Someone is waiting at your door outside your work hours: a quiet card, no ring.</summary>
+    Task KnockWaiting(KnockDto knock);
     Task KnockAnswered(KnockDto knock);
     Task KnockClosed(KnockDto knock);
     Task CallReady(CallJoinDto call);

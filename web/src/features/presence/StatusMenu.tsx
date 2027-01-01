@@ -4,6 +4,7 @@ import { useOffice } from '../../realtime/OfficeContext'
 import { Avatar } from './Avatar'
 import { statusText } from './status'
 import { Door } from '../floor/Door'
+import { WorkHoursDialog } from './WorkHoursDialog'
 
 const FOCUS_OPTIONS = [
   { label: '30 minutes', minutes: 30 },
@@ -15,6 +16,7 @@ const FOCUS_OPTIONS = [
 export function StatusMenu() {
   const office = useOffice()
   const [open, setOpen] = useState(false)
+  const [hoursOpen, setHoursOpen] = useState(false)
   const status = office.statusOf(office.me.id)
 
   const choose = async (s: PresenceStatus, minutes?: number) => {
@@ -47,8 +49,12 @@ export function StatusMenu() {
           <button role="menuitem" onClick={() => choose('Away')}>
             <Door status="Away" /> <span><strong>Away</strong>Stepped out for a bit</span>
           </button>
+          <button role="menuitem" onClick={() => { setOpen(false); setHoursOpen(true) }}>
+            <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="10" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M14 8v6l4 3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg> <span><strong>Work hours</strong>When knocks ring</span>
+          </button>
         </div>
       )}
+      {hoursOpen && <WorkHoursDialog onClose={() => setHoursOpen(false)} />}
     </div>
   )
 }

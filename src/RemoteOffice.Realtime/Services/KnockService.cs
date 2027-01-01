@@ -29,7 +29,9 @@ public sealed class KnockService(
 
         var now = clock.GetUtcNow();
         var knock = Knock.Create(from.TenantId, from.Id, to.Id, reason, now);
-        var delivery = KnockPolicy.Decide(presence.GetStatus(to.Id), to.GetWorkHours().IsWorkingAt(now));
+        var status = presence.GetStatus(to.Id);
+        var inHours = to.GetWorkHours().IsWorkingAt(now);
+        var delivery = KnockPolicy.Decide(status, inHours);
 
         switch (delivery)
         {
@@ -44,7 +46,10 @@ public sealed class KnockService(
                 knock.Queue();
                 await store.AddKnockAsync(knock, ct);
                 await ShowOnFloorAsync(knock);
-                return await ToDtoAsync(knock, from, to, note: $"{to.DisplayName} is busy. Your knock will ring when they're free.", ct: ct);
+                if (KnockPolicy.ShowsWaiting(status, inHours))
+                    await hub.Clients.Group(Groups.User(to.Id)).KnockWaiting(await ToDtoAsync(knock, from, to, withContext: true, ct: ct));
+                return await ToDtoAsync(knock, from, to,
+                    note: KnockPolicy.QueueNote(status, inHours, to.DisplayName.Split(' ')[0], to.GetWorkHours()), ct: ct);
 
             default:
                 // Offline: nothing rings. Leave a direct message so the request isn't lost.

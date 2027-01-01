@@ -88,6 +88,8 @@ export const api = {
   disconnectPaperclip: () => request<void>('/api/admin/paperclip', { method: 'DELETE' }),
   pausePaperclipAgent: (userId: string) => request<void>(`/api/admin/paperclip/agents/${userId}/pause`, { method: 'POST' }),
   resumePaperclipAgent: (userId: string) => request<void>(`/api/admin/paperclip/agents/${userId}/resume`, { method: 'POST' }),
+  setWorkHours: (h: { start: string; end: string; days: number[] }) =>
+    request<void>('/api/me/work-hours', { method: 'PUT', body: JSON.stringify(h) }),
   addMember: (m: { email: string; name: string; title: string; timeZone: string }) =>
     request<{ id: string; email: string; displayName: string }>('/api/admin/members', { method: 'POST', body: JSON.stringify(m) }),
   removeMember: (userId: string) => request<void>(`/api/admin/members/${userId}`, { method: 'DELETE' }),

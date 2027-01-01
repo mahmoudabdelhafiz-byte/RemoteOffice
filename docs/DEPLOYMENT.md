@@ -433,6 +433,7 @@ anyone.
 | "isn't a member of the office yet" | No office account with that email: add them (Part 5) or create them in Unifyri |
 | Signed in, then everything says 401 | The access token lacks the `unifyri-office` audience (Part 4, step 2) |
 | Chat or presence doesn't update live | WebSockets blocked between browser and `/hubs/office`; check the front door |
+| A knock doesn't ring | Outside the person's work hours (default 09:00–18:00, Sunday to Thursday) knocks wait; they see a quiet card instead. Each person sets theirs in the status menu → Work hours |
 | Calls fail | Part 6: `LIVEKIT_PUBLIC_URL`, UDP 50000-50100, `use_external_ip: true`, TURN |
 | AI colleagues all "can't be reached" after an update | The `keys` volume was lost; re-enter the keys in **AI colleagues** |
 | Paperclip agents "Paused" or "Stopped: budget limit" | Paperclip's Costs and agent pages |

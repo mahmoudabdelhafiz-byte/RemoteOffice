@@ -19,7 +19,12 @@ public record AuthConfigDto(bool DevLogin, string? Authority, string? ClientId, 
 public record UnifyriSignInRequest(string Token);
 
 public record MemberDto(Guid Id, string DisplayName, string Email, string? Title, string? AvatarUrl, string TimeZone, bool IsAdmin,
-    string WorkStart, string WorkEnd, bool IsAgent = false, string? AgentSource = null);
+    string WorkStart, string WorkEnd, bool IsAgent = false, string? AgentSource = null, int[]? WorkDays = null);
+
+/// <param name="Start">"HH:mm" in the person's own time zone.</param>
+/// <param name="End">"HH:mm"; before Start means a shift across midnight.</param>
+/// <param name="Days">0 (Sunday) to 6 (Saturday).</param>
+public record WorkHoursRequest(string Start, string End, int[] Days);
 
 public record DecorPlacementDto(string ItemKey, SlotType SlotType, int SlotIndex, int Rotation, string? Variant, Guid? AssetId,
     string? ImageUrl, string? LinkUrl, string? Label);
@@ -48,6 +53,7 @@ public static class OfficeEndpoints
                 auth.Value.Scope,
                 auth.Value.Unifyri.Enabled && auth.Value.Unifyri.LoginUrl.Length > 0 ? auth.Value.Unifyri.LoginUrl : null))).AllowAnonymous();
         app.MapPost("/api/auth/unifyri", UnifyriSignIn).AllowAnonymous();
+        app.MapPut("/api/me/work-hours", SetWorkHours).RequireAuthorization();
 
         var api = app.MapGroup("/api").RequireAuthorization();
         api.MapGet("/me", Me);
@@ -64,6 +70,24 @@ public static class OfficeEndpoints
         var user = await db.Users.FirstOrDefaultAsync(u => u.Email == email && u.IsActive && !u.IsAgent);
         if (user is null) return TypedResults.NotFound();
         return TypedResults.Ok(new LoginResponse(issuer.Issue(user), ToMember(user)));
+    }
+
+    /// <summary>Your own work hours: knocks outside them wait quietly instead of ringing.</summary>
+    private static async Task<Results<NoContent, ValidationProblem, NotFound>> SetWorkHours(WorkHoursRequest request, HttpContext http,
+        AppDbContext db, Microsoft.AspNetCore.SignalR.IHubContext<RemoteOffice.Realtime.Hubs.OfficeHub, RemoteOffice.Realtime.IOfficeClient> hub)
+    {
+        if (!WorkHours.TryParse(request.Start, request.End, request.Days, out var start, out var end, out var mask))
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["workHours"] = ["Give a start and end time (HH:mm) that differ, and at least one day."],
+            });
+        var userId = http.User.GetUserId();
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId);
+        if (user is null) return TypedResults.NotFound();
+        (user.WorkStart, user.WorkEnd, user.WorkDays) = (start, end, mask);
+        await db.SaveChangesAsync();
+        await hub.Clients.Group(RemoteOffice.Realtime.Groups.Tenant(user.TenantId)).OfficeChanged();
+        return TypedResults.NoContent();
     }
 
     /// <summary>Exchanges a pass from Unifyri for an office session: found by Unifyri user id first, then email.</summary>
@@ -168,7 +192,7 @@ public static class OfficeEndpoints
 
     public static MemberDto ToMember(User u) => new(u.Id, u.DisplayName, u.Email, u.Title, u.AvatarUrl, u.TimeZone, u.IsAdmin,
         u.WorkStart.ToString("HH:mm"), u.WorkEnd.ToString("HH:mm"), u.IsAgent,
-        !u.IsAgent ? null : u.PaperclipAgentId is null ? "reachfits" : PaperclipRules.Source);
+        !u.IsAgent ? null : u.PaperclipAgentId is null ? "reachfits" : PaperclipRules.Source, WorkHours.DaysOf(u.WorkDays));
 
     public static RoomDto ToRoom(Room r, RoomTheme? theme, IReadOnlyList<DecorPlacementDto> decor) => new(
         r.Id, r.Type, r.Name, r.OwnerUserId, r.Capacity, r.X, r.Y, r.Width, r.Height, r.DoorClosed, r.DecorVersion,

@@ -281,6 +281,7 @@ a { color: var(--meeting); }
 .tray-card p { font-size: 0.88rem; }
 .tray-card.incoming { display: grid; gap: 0.55rem; position: relative; overflow: hidden; border-color: var(--free); box-shadow: 4px 4px 0 var(--free); }
 .incoming-head { display: flex; gap: 0.6rem; align-items: center; }
+.tray-card.incoming.is-quiet { border-color: var(--ink-soft); box-shadow: 4px 4px 0 var(--wall); }
 .incoming .reason { color: var(--ink); font-size: 0.88rem; }
 .incoming .context { font-size: 0.78rem; color: var(--ink-soft); }
 .incoming-actions { display: flex; gap: 0.35rem; }
@@ -577,3 +578,7 @@ a { color: var(--meeting); }
 
 .people-count { font-size: 0.95rem; margin: 1rem 0 0.4rem; }
 .people-list { max-height: 40vh; overflow: auto; }
+
+.work-days { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.work-days label { display: inline-flex; gap: 0.3rem; align-items: center; font-size: 0.88rem; }
+.work-hours-dialog { width: min(420px, calc(100vw - 2rem)); }

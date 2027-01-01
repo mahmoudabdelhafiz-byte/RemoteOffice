@@ -199,6 +199,8 @@ export function OfficeProvider({ me, children }: { me: Member; children: ReactNo
     hub.on('PresenceChanged', (p: Presence) => dispatch({ type: 'presence', presence: p }))
     hub.on('RoomOccupancyChanged', (o: Occupancy) => dispatch({ type: 'occupancy', occupancy: o }))
     hub.on('KnockReceived', (k: Knock) => dispatch({ type: 'knockIn', knock: k }))
+    // Outside your work hours: a quiet card (no ring) that you may still answer
+    hub.on('KnockWaiting', (k: Knock) => dispatch({ type: 'knockIn', knock: k }))
     hub.on('KnockClosed', (k: Knock) => dispatch({ type: 'knockClosed', knock: k }))
     hub.on('KnockAnswered', (k: Knock) => {
       const finished = k.status !== 'Pending' && k.status !== 'Snoozed'

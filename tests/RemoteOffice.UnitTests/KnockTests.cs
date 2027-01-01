@@ -64,12 +64,15 @@ public class KnockTests
     }
 
     [Fact]
-    public void Queued_knock_never_expires_and_cannot_be_answered()
+    public void Queued_knock_never_expires_but_can_still_be_answered()
     {
         var k = Knock.Create(Tenant, Guid.NewGuid(), Guid.NewGuid(), null, Now);
         k.Queue();
         Assert.False(k.ShouldExpire(Now.AddHours(3)));
-        Assert.Throws<DomainException>(() => k.Answer(KnockAnswer.Accept, Now));
+        // The person may let someone in before the knock rings (e.g. outside their work hours).
+        k.Answer(KnockAnswer.Accept, Now);
+        Assert.Equal(KnockStatus.Accepted, k.Status);
+        Assert.False(k.Queued);
     }
 
     [Fact]
