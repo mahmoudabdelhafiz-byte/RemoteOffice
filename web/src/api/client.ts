@@ -88,6 +88,9 @@ export const api = {
   disconnectPaperclip: () => request<void>('/api/admin/paperclip', { method: 'DELETE' }),
   pausePaperclipAgent: (userId: string) => request<void>(`/api/admin/paperclip/agents/${userId}/pause`, { method: 'POST' }),
   resumePaperclipAgent: (userId: string) => request<void>(`/api/admin/paperclip/agents/${userId}/resume`, { method: 'POST' }),
+  addMember: (m: { email: string; name: string; title: string; timeZone: string }) =>
+    request<{ id: string; email: string; displayName: string }>('/api/admin/members', { method: 'POST', body: JSON.stringify(m) }),
+  removeMember: (userId: string) => request<void>(`/api/admin/members/${userId}`, { method: 'DELETE' }),
   paperclipHireOptions: () => request<PaperclipHireOptions>('/api/admin/paperclip/hire-options'),
   hirePaperclipAgent: (hire: PaperclipHireRequest) =>
     request<{ userId: string | null; status: 'hired' | 'waiting_approval' }>('/api/admin/paperclip/agents', { method: 'POST', body: JSON.stringify(hire) }),

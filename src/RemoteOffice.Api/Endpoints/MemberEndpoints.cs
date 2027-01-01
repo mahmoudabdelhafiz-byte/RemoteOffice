@@ -22,8 +22,12 @@ public record AddedMemberDto(Guid Id, string Email, string DisplayName);
 /// </summary>
 public static class MemberEndpoints
 {
-    public static void MapMemberEndpoints(this IEndpointRouteBuilder app) =>
-        app.MapGroup("/api/admin/members").RequireAuthorization(AuthPolicies.Admin).MapPost("", AddMember);
+    public static void MapMemberEndpoints(this IEndpointRouteBuilder app)
+    {
+        var group = app.MapGroup("/api/admin/members").RequireAuthorization(AuthPolicies.Admin);
+        group.MapPost("", AddMember);
+        group.MapDelete("/{userId:guid}", RemoveMember);
+    }
 
     private static async Task<Results<Ok<AddedMemberDto>, ValidationProblem, Conflict<string>>> AddMember(AddMemberRequest request,
         HttpContext http, AppDbContext db, IHubContext<OfficeHub, IOfficeClient> hub, CancellationToken ct)
@@ -39,8 +43,11 @@ public static class MemberEndpoints
             errors["timeZone"] = ["Use a time zone such as Africa/Cairo."];
         if (errors.Count > 0) return TypedResults.ValidationProblem(errors);
 
-        // Sign-in matches people by email across companies, so an email belongs to one person only.
-        if (await db.Users.AnyAsync(u => u.Email == email, ct)) return TypedResults.Conflict("Someone with that email is already a member.");
+        // Sign-in matches people by email across companies, so an email belongs to one active person only.
+        if (await db.Users.AnyAsync(u => u.Email == email && u.IsActive, ct)) return TypedResults.Conflict("Someone with that email is already a member.");
+        // Someone removed before keeps their old record under a retired email, so the email is free again.
+        foreach (var old in await db.Users.Where(u => u.Email == email && !u.IsActive).ToListAsync(ct))
+            old.Email = $"removed-{old.Id:N}@removed.unifyri-office";
 
         var tenantId = http.User.GetTenantId();
         var adminZone = await db.Users.Where(u => u.Id == http.User.GetUserId()).Select(u => u.TimeZone).FirstAsync(ct);
@@ -56,6 +63,25 @@ public static class MemberEndpoints
         await db.SaveChangesAsync(ct);
         await hub.Clients.Group(Groups.Tenant(tenantId)).OfficeChanged();
         return TypedResults.Ok(new AddedMemberDto(user.Id, user.Email, user.DisplayName));
+    }
+
+    /// <summary>Removes a person (not an AI colleague, not yourself): they can't sign in any more and their office goes.</summary>
+    private static async Task<Results<NoContent, NotFound, BadRequest<string>>> RemoveMember(Guid userId, HttpContext http,
+        AppDbContext db, IHubContext<OfficeHub, IOfficeClient> hub, CancellationToken ct)
+    {
+        var tenantId = http.User.GetTenantId();
+        if (userId == http.User.GetUserId()) return TypedResults.BadRequest("You can't remove yourself.");
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId && u.TenantId == tenantId && u.IsActive && !u.IsAgent, ct);
+        if (user is null) return TypedResults.NotFound();
+        user.IsActive = false;
+        var rooms = await db.Rooms.Where(r => r.OwnerUserId == user.Id).ToListAsync(ct);
+        var roomIds = rooms.Select(r => r.Id).ToList();
+        db.RoomDecor.RemoveRange(db.RoomDecor.Where(d => roomIds.Contains(d.RoomId)));
+        db.RoomThemes.RemoveRange(db.RoomThemes.Where(t => roomIds.Contains(t.RoomId)));
+        db.Rooms.RemoveRange(rooms);
+        await db.SaveChangesAsync(ct);
+        await hub.Clients.Group(Groups.Tenant(tenantId)).OfficeChanged();
+        return TypedResults.NoContent();
     }
 
     /// <summary>Adds a person or AI colleague (not yet saved) with a one-cell private office in the first free cell.</summary>

@@ -6,6 +6,7 @@ import { BrandingDialog } from './features/branding/BrandingDialog'
 import { applyBranding } from './features/branding/theme'
 import { AgentChatDialog } from './features/agents/AgentChatDialog'
 import { AgentsDialog } from './features/agents/AgentsDialog'
+import { PeopleDialog } from './features/people/PeopleDialog'
 import { DecorEditor } from './features/decor/DecorEditor'
 import { CoffeeDialog, CupIcon, MeetingDialog, MeetingIcon } from './features/gather/GatherDialogs'
 import { FloorPlan } from './features/floor/FloorPlan'
@@ -76,6 +77,7 @@ function OfficeScreen({ onSignOut }: { onSignOut: () => void }) {
   const [decorating, setDecorating] = useState<Room | null>(null)
   const [branding, setBranding] = useState(false)
   const [agentsOpen, setAgentsOpen] = useState(false)
+  const [peopleOpen, setPeopleOpen] = useState(false)
   const [chatWith, setChatWith] = useState<string | null>(null)
   const [gather, setGather] = useState<'coffee' | 'meeting' | null>(null)
   const [view, setView] = useState<FloorView>(savedView)
@@ -114,6 +116,9 @@ function OfficeScreen({ onSignOut }: { onSignOut: () => void }) {
           <button className="btn btn-quiet" onClick={() => setBranding(true)}>Company look</button>
         )}
         {office.me.isAdmin && office.office && (
+          <button className="btn btn-quiet" onClick={() => setPeopleOpen(true)}>People</button>
+        )}
+        {office.me.isAdmin && office.office && (
           <button className="btn btn-quiet" onClick={() => setAgentsOpen(true)}>AI colleagues</button>
         )}
         <StatusMenu />
@@ -147,6 +152,7 @@ function OfficeScreen({ onSignOut }: { onSignOut: () => void }) {
       {decorating && <DecorEditor room={decorating} onClose={() => setDecorating(null)} />}
       {branding && <BrandingDialog onClose={() => setBranding(false)} />}
       {agentsOpen && <AgentsDialog onClose={() => setAgentsOpen(false)} />}
+      {peopleOpen && <PeopleDialog onClose={() => setPeopleOpen(false)} />}
       {chatWith && <AgentChatDialog userId={chatWith} onClose={() => setChatWith(null)} />}
       {gather === 'coffee' && <CoffeeDialog onClose={() => setGather(null)} />}
       {gather === 'meeting' && <MeetingDialog onClose={() => setGather(null)} />}

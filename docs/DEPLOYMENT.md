@@ -240,16 +240,12 @@ docker compose exec postgres psql -U office -d unifyri_office -c 'SELECT "Id", "
 The admin signs in with that email. **More people** come in either way; each gets their own office:
 
 - **From Unifyri** (Part 7): people created there arrive by webhook.
-- **Added by an admin** (for people not in Unifyri), with the admin's token from the browser (developer tools →
-  Application → Local storage → `unifyri-office.token`):
+- **Added by an admin:** **People** in the top bar → email, name, job title, time zone → **Add person**. The same
+  screen lists everyone and removes people (they can't sign in any more and their office goes). For scripts, the
+  same is `POST /api/admin/members` and `DELETE /api/admin/members/{id}` with an admin's token.
 
-```bash
-curl -X POST https://office.example.com/api/admin/members \
-  -H "Authorization: Bearer <admin token>" -H "Content-Type: application/json" \
-  -d '{"email":"hana@example.com","name":"Hana Ali","title":"Planner","timeZone":"Asia/Riyadh"}'
-```
-
-An email belongs to one person only. The person must have an account with that email at the identity provider.
+An email belongs to one person only. The person must have an account with that email at the identity provider (or
+in Unifyri, with sign-in from Unifyri).
 
 In the office the admin can then set the company name, logo and colours (**Branding**), rooms, and work hours.
 

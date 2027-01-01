@@ -165,4 +165,29 @@ public class DeploymentTests
         stranger.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", "not.a.token");
         Assert.Equal(HttpStatusCode.Unauthorized, (await stranger.GetAsync("/api/office")).StatusCode);
     }
+
+    [Fact]
+    public async Task An_admin_removes_a_person_and_their_office_goes()
+    {
+        using var f = new OfficeFactory(RealCompany());
+        await using var owner = await f.ConnectAsync("owner@acme.example");
+        var hana = await (await owner.Http.PostAsJsonAsync("/api/admin/members", new { email = "hana@acme.example", name = "Hana Ali" }))
+            .Content.ReadFromJsonAsync<JsonElement>();
+        var hanaId = hana.Id("id");
+        await using var hanaSession = await f.ConnectAsync("hana@acme.example");
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await hanaSession.Http.DeleteAsync($"/api/admin/members/{hanaId}")).StatusCode);
+        var me = (await owner.Http.GetFromJsonAsync<OfficeDto>("/api/office", OfficeFactory.Json))!.Members.Single(m => m.IsAdmin);
+        Assert.Equal(HttpStatusCode.BadRequest, (await owner.Http.DeleteAsync($"/api/admin/members/{me.Id}")).StatusCode);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await owner.Http.DeleteAsync($"/api/admin/members/{hanaId}")).StatusCode);
+        var office = await owner.Http.GetFromJsonAsync<OfficeDto>("/api/office", OfficeFactory.Json);
+        Assert.DoesNotContain(office!.Members, m => m.Id == hanaId);
+        Assert.DoesNotContain(office.Rooms, r => r.OwnerUserId == hanaId);
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.Http.DeleteAsync($"/api/admin/members/{hanaId}")).StatusCode);
+
+        // The same email can be added again later
+        Assert.Equal(HttpStatusCode.OK, (await owner.Http.PostAsJsonAsync("/api/admin/members",
+            new { email = "hana@acme.example", name = "Hana Ali" })).StatusCode);
+    }
 }
