@@ -30,7 +30,7 @@ public sealed class KnockService(
         var now = clock.GetUtcNow();
         var knock = Knock.Create(from.TenantId, from.Id, to.Id, reason, now);
         var status = presence.GetStatus(to.Id);
-        var inHours = to.GetWorkHours().IsWorkingAt(now);
+        var inHours = to.IsInWorkHours(now);
         var delivery = KnockPolicy.Decide(status, inHours);
 
         switch (delivery)
@@ -129,7 +129,7 @@ public sealed class KnockService(
             }
 
             var status = presence.GetStatus(to.Id);
-            var free = KnockPolicy.CanReleaseQueued(status, to.GetWorkHours().IsWorkingAt(now));
+            var free = KnockPolicy.CanReleaseQueued(status, to.IsInWorkHours(now));
             var release = (knock.Queued && free) || (knock.ShouldRingAgain(now) && free);
             if (!release) continue;
 

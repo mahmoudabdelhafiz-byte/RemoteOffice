@@ -118,7 +118,7 @@ Unifyri side of the link is specified in [docs/UNIFYRI_INTEGRATION.md](docs/UNIF
 Four layers, all run by CI on every push. See [docs/TESTING.md](docs/TESTING.md).
 
 ```bash
-dotnet test                                   # 133 unit + 46 integration tests
+dotnet test                                   # 134 unit + 47 integration tests
 cd web && npm test                            # 23 web unit tests (3D layout, walking routes, who stands where, hire templates)
 cd e2e && npm install && npx playwright install chromium && npm test   # 17 browser tests
 ```

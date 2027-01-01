@@ -47,6 +47,12 @@ public class User
     public string? PaperclipAgentId { get; set; }
 
     public WorkHours GetWorkHours() => new(WorkStart, WorkEnd, WorkDays, TimeZone);
+
+    /// <summary>Whether knocks follow the work hours. Off (the default): being online means being in the office.</summary>
+    public bool UseWorkHours { get; set; }
+
+    /// <summary>In the office as far as knocks go: always when work hours are off, otherwise within them.</summary>
+    public bool IsInWorkHours(DateTimeOffset utcNow) => !UseWorkHours || GetWorkHours().IsWorkingAt(utcNow);
 }
 
 public class Office

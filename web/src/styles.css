@@ -582,3 +582,7 @@ a { color: var(--meeting); }
 .work-days { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .work-days label { display: inline-flex; gap: 0.3rem; align-items: center; font-size: 0.88rem; }
 .work-hours-dialog { width: min(420px, calc(100vw - 2rem)); }
+.work-hours-switch { display: flex; gap: 0.6rem; align-items: flex-start; margin: 0.6rem 0; }
+.work-hours-switch input { margin-top: 0.25rem; }
+.work-hours-fields { border: 0; padding: 0; margin: 0; display: grid; gap: 0.6rem; }
+.work-hours-fields:disabled { opacity: 0.5; }

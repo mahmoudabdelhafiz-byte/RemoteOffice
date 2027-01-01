@@ -22,6 +22,8 @@ export interface Member {
   agentSource?: 'reachfits' | 'paperclip' | null
   /** Work days, 0 (Sunday) to 6 (Saturday). */
   workDays?: number[] | null
+  /** Off: being online means being in the office. On: knocks follow the work hours. */
+  useWorkHours?: boolean
 }
 
 export interface PaperclipCompany {

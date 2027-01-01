@@ -605,6 +605,9 @@ namespace RemoteOffice.Infrastructure.Persistence.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)");
 
+                    b.Property<bool>("UseWorkHours")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("WorkDays")
                         .HasColumnType("integer");
 

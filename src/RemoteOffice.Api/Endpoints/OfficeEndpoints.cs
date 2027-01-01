@@ -19,12 +19,13 @@ public record AuthConfigDto(bool DevLogin, string? Authority, string? ClientId, 
 public record UnifyriSignInRequest(string Token);
 
 public record MemberDto(Guid Id, string DisplayName, string Email, string? Title, string? AvatarUrl, string TimeZone, bool IsAdmin,
-    string WorkStart, string WorkEnd, bool IsAgent = false, string? AgentSource = null, int[]? WorkDays = null);
+    string WorkStart, string WorkEnd, bool IsAgent = false, string? AgentSource = null, int[]? WorkDays = null, bool UseWorkHours = false);
 
 /// <param name="Start">"HH:mm" in the person's own time zone.</param>
 /// <param name="End">"HH:mm"; before Start means a shift across midnight.</param>
 /// <param name="Days">0 (Sunday) to 6 (Saturday).</param>
-public record WorkHoursRequest(string Start, string End, int[] Days);
+/// <param name="Enabled">Whether knocks follow these hours; off = being online means being in the office. On when left out.</param>
+public record WorkHoursRequest(string Start, string End, int[] Days, bool? Enabled = null);
 
 public record DecorPlacementDto(string ItemKey, SlotType SlotType, int SlotIndex, int Rotation, string? Variant, Guid? AssetId,
     string? ImageUrl, string? LinkUrl, string? Label);
@@ -84,7 +85,7 @@ public static class OfficeEndpoints
         var userId = http.User.GetUserId();
         var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId);
         if (user is null) return TypedResults.NotFound();
-        (user.WorkStart, user.WorkEnd, user.WorkDays) = (start, end, mask);
+        (user.WorkStart, user.WorkEnd, user.WorkDays, user.UseWorkHours) = (start, end, mask, request.Enabled ?? true);
         await db.SaveChangesAsync();
         await hub.Clients.Group(RemoteOffice.Realtime.Groups.Tenant(user.TenantId)).OfficeChanged();
         return TypedResults.NoContent();
@@ -192,7 +193,7 @@ public static class OfficeEndpoints
 
     public static MemberDto ToMember(User u) => new(u.Id, u.DisplayName, u.Email, u.Title, u.AvatarUrl, u.TimeZone, u.IsAdmin,
         u.WorkStart.ToString("HH:mm"), u.WorkEnd.ToString("HH:mm"), u.IsAgent,
-        !u.IsAgent ? null : u.PaperclipAgentId is null ? "reachfits" : PaperclipRules.Source, WorkHours.DaysOf(u.WorkDays));
+        !u.IsAgent ? null : u.PaperclipAgentId is null ? "reachfits" : PaperclipRules.Source, WorkHours.DaysOf(u.WorkDays), u.UseWorkHours);
 
     public static RoomDto ToRoom(Room r, RoomTheme? theme, IReadOnlyList<DecorPlacementDto> decor) => new(
         r.Id, r.Type, r.Name, r.OwnerUserId, r.Capacity, r.X, r.Y, r.Width, r.Height, r.DoorClosed, r.DecorVersion,

@@ -16,6 +16,10 @@ test('Outside work hours a knock waits quietly, says why, and can still be answe
     return page.locator('.work-hours-dialog')
   }
   let dlg = await openHours(nour)
+  // Off by default: online means in the office
+  await expect(dlg.getByLabel('Use work hours')).not.toBeChecked()
+  await expect(dlg.getByLabel('Start')).toBeDisabled()
+  await dlg.getByLabel('Use work hours').check()
   await dlg.getByLabel('Start').fill('08:00')
   await dlg.getByLabel('End').fill('17:00')
   for (const d of DAYS) {
@@ -39,13 +43,16 @@ test('Outside work hours a knock waits quietly, says why, and can still be answe
   await sara.getByRole('button', { name: 'Leave call' }).click()
   await nour.getByRole('button', { name: 'Leave call' }).click()
 
-  // Back to every day, all day (the browser tests share one office)
+  // Turn work hours off: being online is enough, and a knock rings again (the browser tests share one office)
   dlg = await openHours(nour)
-  await dlg.getByLabel('Start').fill('00:00')
-  await dlg.getByLabel('End').fill('23:59')
-  for (const d of DAYS) if (!(await dlg.getByLabel(d, { exact: true }).isChecked())) await dlg.getByLabel(d, { exact: true }).click()
+  await dlg.getByLabel('Use work hours').uncheck()
   await dlg.getByRole('button', { name: 'Save' }).click()
   await expect(dlg).toHaveCount(0)
+  await office(sara, 'Nour').getByRole('button', { name: 'Knock' }).click()
+  await sara.locator('.dialog').getByRole('button', { name: 'Knock' }).click()
+  const ringing = nour.locator('.tray-card.incoming:not(.is-quiet)')
+  await expect(ringing).toContainText('Sara Hassan is knocking')
+  await ringing.getByRole('button', { name: 'Not now' }).click()
 
   await closeAll(sara, nour)
 })
