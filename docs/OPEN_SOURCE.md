@@ -8,6 +8,7 @@ Researched December 2026. Check each licence before copying code. AGPL projects 
 | --- | --- | --- |
 | [LiveKit server](https://github.com/livekit/livekit) | Apache-2.0 | Audio, video and screen share (self-hosted SFU) |
 | [LiveKit Components](https://github.com/livekit/components-js) | Apache-2.0 | Call UI in React (`VideoConference`) |
+| [web-push-csharp](https://github.com/web-push-libs/web-push-csharp) (`WebPush` NuGet) | MPL-2.0 | Sending knock and invite notifications to browsers (Web Push with VAPID); used unchanged as a library |
 | [ASP.NET Core SignalR](https://github.com/dotnet/aspnetcore) | MIT | Live presence, knocks and chat |
 | [coturn](https://github.com/coturn/coturn) | BSD-3 | TURN relay for strict firewalls (optional compose profile) |
 

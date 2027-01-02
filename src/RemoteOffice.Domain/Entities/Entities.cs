@@ -170,3 +170,24 @@ public class PaperclipLink
     public string CompanyName { get; set; } = "";
     public DateTimeOffset ConnectedAt { get; set; }
 }
+
+/// <summary>A browser (or installed app) that gets notifications for a person: its Web Push address and keys.</summary>
+public class PushSubscription
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid TenantId { get; set; }
+    public Guid UserId { get; set; }
+    /// <summary>The push service address the browser gave; unique.</summary>
+    public string Endpoint { get; set; } = "";
+    public string P256dh { get; set; } = "";
+    public string Auth { get; set; } = "";
+    public DateTimeOffset CreatedAt { get; set; }
+}
+
+/// <summary>A secret the server makes once and keeps (e.g. its Web Push key), encrypted with Data Protection.</summary>
+public class ServerSecret
+{
+    public string Name { get; set; } = "";
+    public string ValueProtected { get; set; } = "";
+    public DateTimeOffset CreatedAt { get; set; }
+}

@@ -48,7 +48,7 @@ function IncomingKnock({ knock }: { knock: Knock }) {
   }, [knock.id, quiet])
 
   return (
-    <div className={`tray-card incoming${quiet ? ' is-quiet' : ''}`} role="alertdialog"
+    <div className={`tray-card incoming${quiet ? ' is-quiet' : ''}`} role="alertdialog" data-knock-id={knock.id}
       aria-label={quiet ? `${knock.fromName} is waiting at your door` : `${knock.fromName} is knocking`}>
       <div className="incoming-head">
         <Avatar member={office.member(knock.fromUserId)} size={36} />

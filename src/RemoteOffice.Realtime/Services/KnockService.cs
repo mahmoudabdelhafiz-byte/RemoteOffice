@@ -18,6 +18,7 @@ public sealed class KnockService(
     ChatService chat,
     IWorkConnector connector,
     IWebhookPublisher webhooks,
+    PushQueue push,
     TimeProvider clock)
 {
     public async Task<KnockDto> KnockAsync(Guid fromUserId, Guid toUserId, string? reason, CancellationToken ct = default)
@@ -40,6 +41,7 @@ public sealed class KnockService(
                 await store.AddKnockAsync(knock, ct);
                 await ShowOnFloorAsync(knock);
                 await hub.Clients.Group(Groups.User(to.Id)).KnockReceived(await ToDtoAsync(knock, from, to, withContext: true, ct: ct));
+                push.Notify(to.Id, PushMessages.Knock(knock.Id, from.DisplayName, knock.Reason));
                 return await ToDtoAsync(knock, from, to, note: $"Knocking on {to.DisplayName}'s door…", ct: ct);
 
             case KnockDelivery.Queue:
@@ -137,6 +139,7 @@ public sealed class KnockService(
             await store.UpdateKnockAsync(knock, ct);
             await ShowOnFloorAsync(knock);
             await hub.Clients.Group(Groups.User(to.Id)).KnockReceived(await ToDtoAsync(knock, from, to, withContext: true, ct: ct));
+            push.Notify(to.Id, PushMessages.Knock(knock.Id, from.DisplayName, knock.Reason));
             await hub.Clients.Group(Groups.User(from.Id)).KnockAnswered(await ToDtoAsync(knock, from, to, note: $"Your knock is ringing at {to.DisplayName}'s door now.", ct: ct));
         }
     }

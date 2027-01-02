@@ -53,6 +53,10 @@ export const api = {
   devLogin: (email: string) =>
     request<{ token: string; user: Member }>('/api/auth/dev-login', { method: 'POST', body: JSON.stringify({ email }) }),
   me: () => request<Member>('/api/me'),
+  pushKey: () => request<{ enabled: boolean; publicKey: string }>('/api/push/key'),
+  pushSubscribe: (sub: PushSubscriptionJSON) => request<void>('/api/push/subscriptions', { method: 'POST', body: JSON.stringify(sub) }),
+  pushUnsubscribe: (endpoint: string) =>
+    request<void>('/api/push/subscriptions', { method: 'DELETE', body: JSON.stringify({ endpoint }) }),
   office: () => request<Office>('/api/office'),
   work: (userId: string) => request<WorkTask[]>(`/api/users/${userId}/work`),
   chat: (channel: ChannelType, target?: string, before?: string) => {

@@ -53,6 +53,7 @@ public sealed class GatheringService(
     ChatService chat,
     GatheringRegistry registry,
     IHubContext<OfficeHub, IOfficeClient> hub,
+    PushQueue push,
     TimeProvider clock)
 {
     public async Task<GatheringStartedDto> StartCoffeeAsync(Guid organizerId, CancellationToken ct = default)
@@ -106,7 +107,8 @@ public sealed class GatheringService(
         }
 
         var gathering = new Gathering(Guid.NewGuid(), organizer.TenantId, kind, room.Id, organizer.Id,
-            invited.Concat(busy).ToHashSet(), topic, now + GatheringRules.InviteLifetime);
+            // People with the office closed can join a meeting from its notification.
+            invited.Concat(busy).Concat(kind == GatheringKind.Meeting ? offline : []).ToHashSet(), topic, now + GatheringRules.InviteLifetime);
         registry.Add(gathering);
 
         // The organizer walks in first, so everyone sees where to go.
@@ -117,13 +119,17 @@ public sealed class GatheringService(
             var invite = new GatheringInviteDto(gathering.Id, kind, organizer.Id, organizer.DisplayName, room.Id, room.Name, topic,
                 GatheringRules.AutoJoinFor(presence.GetStatus(id)), gathering.ExpiresAt);
             await hub.Clients.Group(Groups.User(id)).GatheringInvite(invite);
+            push.Notify(id, PushMessages.Invite(gathering.Id, kind, organizer.DisplayName, room.Name, topic));
         }
 
         // Meeting invites for people who are offline arrive as a direct message instead.
         if (kind == GatheringKind.Meeting)
             foreach (var id in offline)
+            {
+                push.Notify(id, PushMessages.Invite(gathering.Id, kind, organizer.DisplayName, room.Name, topic));
                 await chat.SendDirectAsync(organizer, id,
                     $"I invited you to a meeting in {room.Name}{(topic is null ? "" : $": {topic}")}. Walk in when you're back.", ct);
+            }
 
         return new GatheringStartedDto(gathering.Id, kind, join, invited, busy, offline);
     }

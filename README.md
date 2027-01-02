@@ -11,6 +11,7 @@ A virtual office for remote teams. Everyone has their own room on a shared floor
 - **Doors show status.** An open door means come in, a half-open door means away, and a closed door means focus, in a call, or offline.
 - **Walk over and knock.** When you knock, everyone on the floor sees your avatar leave your office, walk along the hallway and knock at the door. If you're let in you step inside; otherwise you walk back. The reason for the knock stays private between the two of you.
 - **Knock to talk.** Add a short reason ("Quick question about the gate API, 2 min"). The other person answers *Come in*, *In 5 min* or *Not now*. Knocks on someone in Focus, in a call or outside work hours wait and ring once they're free.
+- **Notifications.** Knocks and meeting or coffee invites pop up as system notifications while you work in other apps, with *Come in* / *Not now* (or *Join*) right on them. Works in desktop browsers and Android; on iPhone add the office to the Home Screen first.
 - **Meeting rooms and lounge.** Furnished rooms drawn like the rest of the plan: a conference table with chairs and a screen showing the company logo, and a lounge with sofas, armchairs, bean bags and a coffee corner. People who walk in are shown sitting in the chairs. Walk in to join the room's call. Meeting rooms can be closed so people must knock.
 - **Coffee time and meetings in one click.** *Coffee time* invites everyone online to the lounge. *Start meeting* lets you pick people, a meeting room and a topic. You walk in first. People who are free get a 10-second countdown and then walk over with their mic on, unless they choose *Not now* (you're told who can't make it). People in Focus or already in a call are never moved: they just see the invitation. Offline people invited to a meeting get a direct message. Coffee time can't be called again by the same person within 5 minutes.
 - **Chat.** One lounge channel for everyone, a chat for each room's call, and direct messages.
@@ -118,9 +119,9 @@ Unifyri side of the link is specified in [docs/UNIFYRI_INTEGRATION.md](docs/UNIF
 Four layers, all run by CI on every push. See [docs/TESTING.md](docs/TESTING.md).
 
 ```bash
-dotnet test                                   # 134 unit + 47 integration tests
-cd web && npm test                            # 23 web unit tests (3D layout, walking routes, who stands where, hire templates)
-cd e2e && npm install && npx playwright install chromium && npm test   # 17 browser tests
+dotnet test                                   # 137 unit + 53 integration tests
+cd web && npm test                            # 27 web unit tests (3D layout, walking routes, who stands where, hire templates, notification links)
+cd e2e && npm install && npx playwright install chromium && npm test   # 18 browser tests
 ```
 
 ## Public API for connected products

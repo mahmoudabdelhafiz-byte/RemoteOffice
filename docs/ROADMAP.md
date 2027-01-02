@@ -25,7 +25,7 @@ Status against the plan. Done means built and covered by tests or the browser te
 ## Phase 3: Meeting rooms and chat
 - [x] Walk into meeting rooms and lounge; live occupancy; closed-door meeting rooms; capacity
 - [x] Lounge chat, room chat, direct messages, unread counts
-- [ ] Browser notifications when the tab is in the background
+- [x] Browser notifications when the tab is in the background (Web Push, with answer buttons)
 - [ ] Knock to join a closed meeting room (today: message the people inside)
 
 ## Gatherings

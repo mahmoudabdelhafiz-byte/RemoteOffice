@@ -12,6 +12,8 @@ import { CoffeeDialog, CupIcon, MeetingDialog, MeetingIcon } from './features/ga
 import { FloorPlan } from './features/floor/FloorPlan'
 import { KnockDialog } from './features/knock/KnockDialog'
 import { KnockTray } from './features/knock/KnockTray'
+import { Notifications } from './features/notify/Notifications'
+import { turnOffPush } from './features/notify/push'
 import { LoginScreen } from './features/login/LoginScreen'
 import { loadAuthConfig, resumeSignIn, signOut, SignInProblem, type AuthConfig } from './features/login/signIn'
 import { StatusMenu } from './features/presence/StatusMenu'
@@ -66,12 +68,12 @@ export function App() {
 
   return (
     <OfficeProvider me={me}>
-      <OfficeScreen onSignOut={() => { setMe(null); void signOut(auth) }} />
+      <OfficeScreen onSignOut={async () => { await turnOffPush().catch(() => undefined); setMe(null); void signOut(auth) }} />
     </OfficeProvider>
   )
 }
 
-function OfficeScreen({ onSignOut }: { onSignOut: () => void }) {
+function OfficeScreen({ onSignOut }: { onSignOut: () => void | Promise<void> }) {
   const office = useOffice()
   const [knockTarget, setKnockTarget] = useState<string | null>(null)
   const [decorating, setDecorating] = useState<Room | null>(null)
@@ -122,7 +124,7 @@ function OfficeScreen({ onSignOut }: { onSignOut: () => void }) {
           <button className="btn btn-quiet" onClick={() => setAgentsOpen(true)}>AI colleagues</button>
         )}
         <StatusMenu />
-        <button className="btn btn-quiet" onClick={onSignOut}>Sign out</button>
+        <button className="btn btn-quiet" onClick={() => void onSignOut()}>Sign out</button>
       </header>
 
       <main className="workspace">
@@ -148,6 +150,7 @@ function OfficeScreen({ onSignOut }: { onSignOut: () => void }) {
         </Suspense>
       )}
       <KnockTray />
+      <Notifications />
       {knockTarget && <KnockDialog userId={knockTarget} onClose={() => setKnockTarget(null)} />}
       {decorating && <DecorEditor room={decorating} onClose={() => setDecorating(null)} />}
       {branding && <BrandingDialog onClose={() => setBranding(false)} />}

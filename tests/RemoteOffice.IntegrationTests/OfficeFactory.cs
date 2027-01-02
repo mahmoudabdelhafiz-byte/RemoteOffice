@@ -26,6 +26,8 @@ public sealed class OfficeFactory : WebApplicationFactory<Program>
     public FakeAgentClient Agents { get; } = new();
     /// <summary>Paperclip stand-in: a company of AI agents.</summary>
     public FakePaperclipClient Paperclip { get; } = new();
+    /// <summary>Push services stand-in: what notifications would be sent.</summary>
+    public FakePushSender Push { get; } = new();
 
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "ro-tests-" + Guid.NewGuid().ToString("N"));
     private readonly IReadOnlyDictionary<string, string?> _settings;
@@ -58,6 +60,7 @@ public sealed class OfficeFactory : WebApplicationFactory<Program>
         {
             services.AddSingleton<IAgentClient>(Agents);
             services.AddSingleton<IPaperclipClient>(Paperclip);
+            services.AddSingleton<RemoteOffice.Api.Push.IPushSender>(Push);
         });
     }
 

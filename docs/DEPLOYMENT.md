@@ -265,6 +265,29 @@ call server can't be reached, check the Caddy entry for `calls.*` and the UDP po
 
 ---
 
+### Part 6b. Notifications (knocks reach people in other apps)
+
+Nothing to set up. The office sends knocks and meeting or coffee invites as system notifications (Web Push), so
+people hear them while they work in another app or tab. It needs HTTPS (Part 3).
+
+- The server makes its push key on first use and keeps it in the database, encrypted with the `keys` volume. Don't
+  delete that volume: a new key means everyone has to turn notifications on again.
+- Each person turns them on once per browser: the office offers it at the bottom left, or status menu → *Turn on
+  notifications*. The browser then asks for permission.
+- The notification has buttons: *Come in* / *Not now* for a knock, *Join* / *Not now* for an invite. Clicking opens
+  the office (or brings it to the front) and answers.
+- The browser must be running (it can be minimised, with the office tab closed). On a phone, Android Chrome works
+  as is. On iPhone and iPad (iOS 16.4 or later) people first add the office to the Home Screen (Share → *Add to
+  Home Screen*), open it from there and turn notifications on.
+- Optional: `Push__Subject` (a `mailto:` or the site address push services can contact; defaults to `PUBLIC_URL`),
+  or fixed keys in `Push__PublicKey` and `Push__PrivateKey`.
+- Outgoing HTTPS from the API container to the browsers' push services (Google, Mozilla, Apple, Microsoft) must be
+  allowed.
+
+**Check:** turn notifications on, minimise the browser, have someone knock: a notification with *Come in* appears.
+
+---
+
 ## Part 7. Unifyri (optional, recommended)
 
 What the link gives:
@@ -433,6 +456,7 @@ anyone.
 | "isn't a member of the office yet" | No office account with that email: add them (Part 5) or create them in Unifyri |
 | Signed in, then everything says 401 | The access token lacks the `unifyri-office` audience (Part 4, step 2) |
 | Chat or presence doesn't update live | WebSockets blocked between browser and `/hubs/office`; check the front door |
+| No notification when someone knocks | Notifications turned on in *that* browser (status menu); browser still running; site allowed in the browser's and system's notification settings (Windows Focus assist, macOS Focus, phone Do Not Disturb); on iPhone, opened from the Home Screen; API can reach the internet. No notification shows while the office tab is in front: it rings there instead |
 | A knock doesn't ring | The person turned on work hours and it's outside them: knocks wait and they see a quiet card instead. Work hours are off by default; each person sets them in the status menu → Work hours |
 | Calls fail | Part 6: `LIVEKIT_PUBLIC_URL`, UDP 50000-50100, `use_external_ip: true`, TURN |
 | AI colleagues all "can't be reached" after an update | The `keys` volume was lost; re-enter the keys in **AI colleagues** |

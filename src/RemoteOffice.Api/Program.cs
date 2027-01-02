@@ -25,6 +25,9 @@ if (config["DataProtection:KeysPath"] is { Length: > 0 } keysPath)
     dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
 builder.Services.Configure<RemoteOffice.Api.Paperclip.PaperclipOptions>(config.GetSection(RemoteOffice.Api.Paperclip.PaperclipOptions.Section));
 builder.Services.AddSingleton<RemoteOffice.Api.Paperclip.PaperclipSync>();
+builder.Services.AddSingleton<RemoteOffice.Api.Push.PushKeyStore>();
+builder.Services.AddSingleton<RemoteOffice.Api.Push.IPushSender, RemoteOffice.Api.Push.WebPushSender>();
+builder.Services.AddHostedService<RemoteOffice.Api.Push.PushDeliveryService>();
 builder.Services.AddHostedService<RemoteOffice.Api.Paperclip.PaperclipPollingService>();
 builder.Services.AddScoped<IWebhookSubscriptionSource, WebhookSubscriptionSource>();
 builder.Services.AddOfficeAuth(config);
@@ -74,6 +77,7 @@ app.MapAdminEndpoints();
 app.MapAgentEndpoints();
 app.MapPaperclipEndpoints();
 app.MapMemberEndpoints();
+app.MapPushEndpoints();
 app.MapPublicApiEndpoints();
 app.MapIncomingWebhookEndpoints();
 app.MapHub<OfficeHub>("/hubs/office");

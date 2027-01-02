@@ -36,6 +36,7 @@ services:
       Bootstrap__TimeZone: ${BOOTSTRAP_TIME_ZONE:-UTC}
       # Keys that encrypt saved AI colleague and Paperclip keys; must survive redeploys
       DataProtection__KeysPath: /app/keys
+      Push__Subject: ${PUSH_SUBJECT:-}
       Cors__Origins__0: ${PUBLIC_URL:-http://localhost:8080}
       # Unifyri (app.unifyri.com): tasks beside people, call logs, people and task webhooks
       Connectors__Unifyri__Enabled: ${UNIFYRI_ENABLED:-false}

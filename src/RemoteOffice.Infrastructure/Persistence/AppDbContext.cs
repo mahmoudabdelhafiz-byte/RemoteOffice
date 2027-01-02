@@ -21,6 +21,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<RoomTheme> RoomThemes => Set<RoomTheme>();
     public DbSet<Asset> Assets => Set<Asset>();
     public DbSet<PaperclipLink> PaperclipLinks => Set<PaperclipLink>();
+    public DbSet<PushSubscription> PushSubscriptions => Set<PushSubscription>();
+    public DbSet<ServerSecret> ServerSecrets => Set<ServerSecret>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -46,6 +48,22 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.AgentKeyProtected).HasMaxLength(2000);
             e.Property(x => x.PaperclipAgentId).HasMaxLength(64);
             e.Property(x => x.AvatarUrl).HasMaxLength(500);
+        });
+
+        b.Entity<PushSubscription>(e =>
+        {
+            e.HasIndex(x => x.Endpoint).IsUnique();
+            e.HasIndex(x => x.UserId);
+            e.Property(x => x.Endpoint).HasMaxLength(1000);
+            e.Property(x => x.P256dh).HasMaxLength(200);
+            e.Property(x => x.Auth).HasMaxLength(100);
+        });
+
+        b.Entity<ServerSecret>(e =>
+        {
+            e.HasKey(x => x.Name);
+            e.Property(x => x.Name).HasMaxLength(100);
+            e.Property(x => x.ValueProtected).HasMaxLength(4000);
         });
 
         b.Entity<PaperclipLink>(e =>
